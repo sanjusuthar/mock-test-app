@@ -877,6 +877,38 @@
       color: #0F172A !important;
     }
 
+  
+    /* Smart Revision Notes Formatting (Screen & Print PDF) */
+    .sol-notes-wrap { line-height: 1.55; }
+    .sol-title { font-size: 11px; font-weight: 800; color: var(--rose); margin-bottom: 4px; letter-spacing: 0.2px; }
+    .sol-sec { margin-top: 5px; }
+    .sol-sec-lbl { color: #38BDF8; font-weight: 800; }
+    .sol-bullet { margin-top: 4px; padding-left: 12px; text-indent: -9px; }
+    .sol-dot { color: var(--rose); font-weight: 900; }
+    .sol-keypoint {
+      margin-top: 6px;
+      padding: 6px 8px;
+      background: rgba(245, 158, 11, 0.14);
+      border-left: 3px solid var(--gold);
+      border-radius: 6px;
+      color: #FEF3C7;
+    }
+    .sol-kp-lbl { color: var(--gold); font-weight: 800; }
+    .sol-para { margin-top: 3px; }
+    body.light-theme .sol-screen-box { background: #F8FAFC !important; color: #1E293B !important; }
+    body.light-theme .sol-sec-lbl { color: #0369A1; background: #E0F2FE; padding: 0 4px; border-radius: 3px; }
+    body.light-theme .sol-keypoint { background: #FEF3C7; color: #1E293B; }
+    body.light-theme .sol-kp-lbl { color: #B45309; }
+    @media print {
+      .sol-title { font-size: 9.5px; color: #be123c; margin-bottom: 3px; }
+      .sol-sec { margin-top: 3px; }
+      .sol-sec-lbl { color: #0f172a; background: #e0f2fe; padding: 0 4px; border-radius: 3px; }
+      .sol-bullet { margin-top: 2.5px; padding-left: 9px; text-indent: -7px; }
+      .sol-keypoint { margin-top: 4px; padding: 3px 6px; background: #fef3c7; border-left: 2.5px solid #d97706; border-radius: 3px; color: #1e293b; }
+      .sol-kp-lbl { color: #b45309; }
+      .sol-para { margin-top: 2px; }
+    }
+
   </style>
 </head>
 <body>
@@ -1040,6 +1072,39 @@
         const trailing = raw.slice(clean.length);
         return `<a href="${clean}" target="_blank" rel="noopener noreferrer" style="color:${linkColor};text-decoration:underline;word-break:break-all;">${clean}</a>${trailing}`;
       });
+    }
+    function formatSolutionNotesHtml(raw, linkColor = "#38bdf8") {
+      let s = String(raw || "").replace(/\r\n/g, "\n").trim();
+      s = s.replace(/\s*•\s*/g, "\n• ");
+      s = s.replace(/(?<!\n)\s*((?:सही उत्तर|सही मिलान|अन्य विकल्प|महत्वपूर्ण बिंदु|अतिरिक्त तथ्य|विशेष तथ्य|प्रमुख बिंदु|सभी [^:\n]{2,28} का विवरण|नोट|Note|Key Point)\s*:)/g, "\n$1");
+      const lines = s.split("\n").map(l => l.trim()).filter(Boolean);
+      const keyPrefixes = ["महत्वपूर्ण बिंदु:", "अतिरिक्त तथ्य:", "विशेष तथ्य:", "प्रमुख बिंदु:", "नोट:", "Note:", "Key Point:"];
+      const secPrefixes = ["सही उत्तर:", "सही मिलान:", "अन्य विकल्प:"];
+      const detailRe = /^सभी [^:\n]{2,28} का विवरण\s*:/;
+      const fmtInline = (txt) => escHtmlWithLinks(txt, linkColor).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return `<div class="sol-notes-wrap">` + lines.map(line => {
+        const kp = keyPrefixes.find(p => line.toLowerCase().startsWith(p.toLowerCase()));
+        if (kp) {
+          return `<div class="sol-keypoint"><strong class="sol-kp-lbl">★ ${escHtml(kp)}</strong> ${fmtInline(line.slice(kp.length).trim())}</div>`;
+        }
+        const sp = secPrefixes.find(p => line.toLowerCase().startsWith(p.toLowerCase()));
+        if (sp) {
+          return `<div class="sol-sec"><strong class="sol-sec-lbl">${escHtml(sp)}</strong> ${fmtInline(line.slice(sp.length).trim())}</div>`;
+        }
+        const dm = line.match(detailRe);
+        if (dm) {
+          return `<div class="sol-sec"><strong class="sol-sec-lbl">${escHtml(dm[0])}</strong> ${fmtInline(line.slice(dm[0].length).trim())}</div>`;
+        }
+        if (line.startsWith("• ") || line.startsWith("- ")) {
+          const body = line.slice(2).trim();
+          const cIdx = body.indexOf(":");
+          if (cIdx > 0 && cIdx <= 48 && !body.slice(0, cIdx).toLowerCase().includes("http")) {
+            return `<div class="sol-bullet"><span class="sol-dot">•</span> <strong>${escHtml(body.slice(0, cIdx + 1))}</strong>${fmtInline(body.slice(cIdx + 1))}</div>`;
+          }
+          return `<div class="sol-bullet"><span class="sol-dot">•</span> ${fmtInline(body)}</div>`;
+        }
+        return `<div class="sol-para">${fmtInline(line)}</div>`;
+      }).join("") + `</div>`;
     }
 
     // ==================== 2B. FIREBASE AUTH & REALTIME DB REST SYNC ====================
@@ -1578,7 +1643,7 @@
             <div class="print-options-grid">${opts}</div>
             <div class="print-ans-row"><strong>आपका उत्तर:</strong> <span style="color:${color}">${uText}</span></div>
             <div class="print-ans-row"><strong>सही उत्तर:</strong> <span style="color:#10b981">${cText}</span></div>
-            <div class="print-sol-box"><strong>व्याख्या:</strong> ${escHtmlWithLinks(q.solution, "#0284c7")}</div>
+            <div class="print-sol-box"><div class="sol-title">व्याख्या (Explanation)</div>${formatSolutionNotesHtml(q.solution, "#0284c7")}</div>
           </div>`;
       });
 
@@ -2266,7 +2331,7 @@
               <div style="font-size:14px;font-weight:700;margin-bottom:8px;">${escHtml(q.text)}</div>
               <div style="font-size:12px;margin-bottom:3px;"><strong>आपका उत्तर:</strong> <span style="color:${isRight ? "var(--green)" : "var(--red)"}">${(uAns !== null && uAns !== undefined) ? `(${letters[uAns]}) ${escHtml(q.options[uAns])}` : "छोड़ा गया (Skipped)"}</span></div>
               <div style="font-size:12px;margin-bottom:6px;"><strong>सही उत्तर:</strong> <span style="color:var(--green)">(${letters[q.correctAnswer]}) ${escHtml(q.options[q.correctAnswer])}</span></div>
-              <div style="font-size:12px;background:#08112B;border-left:3px solid var(--rose);padding:8px;border-radius:6px;color:#E2E8F0;"><strong>व्याख्या:</strong> ${escHtmlWithLinks(q.solution, "#38bdf8")}</div>
+              <div class="sol-screen-box" style="font-size:12.5px;background:#08112B;border-left:3px solid var(--rose);padding:9px 10px;border-radius:8px;color:#E2E8F0;"><div class="sol-title">व्याख्या (Explanation)</div>${formatSolutionNotesHtml(q.solution, "#38bdf8")}</div>
             </div>`;
         }).join("")}</div>`;
     }
