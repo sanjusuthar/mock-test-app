@@ -2161,6 +2161,10 @@
 
     function renderTestScreen() {
       const t = state.activeTest;
+      if (!Array.isArray(t.visited) || t.visited.length !== t.questions.length) {
+        t.visited = t.questions.map((_, i) => i === t.currentQ || t.answers[i] !== null || Boolean(t.review[i]));
+      }
+      t.visited[t.currentQ] = true;
       const q = t.questions[t.currentQ];
       const letters = ["A", "B", "C", "D", "E"];
       const ansCount = t.answers.filter(a => a !== null).length;
@@ -2404,6 +2408,45 @@
               <div style="display:flex;gap:8px;">
                 <button class="btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
                 <button class="btn-primary" style="flex:1;" onclick="saveCroppedLocalPhoto()">✅ Save Photo</button>
+              </div>
+            </div>
+          </div>`;
+      }
+      if (state.modal === "SUBMIT_CONFIRM" && state.activeTest) {
+        const t = state.activeTest;
+        const totalQ = t.questions.length;
+        const attemptedQ = t.answers.filter(a => a !== null && a !== undefined).length;
+        const skippedQ = Math.max(0, totalQ - attemptedQ);
+        const markedQ = t.review.filter(Boolean).length;
+        const visitedArr = Array.isArray(t.visited) && t.visited.length === totalQ
+          ? t.visited
+          : t.questions.map((_, i) => i === t.currentQ || t.answers[i] !== null || Boolean(t.review[i]));
+        const visitedQ = visitedArr.reduce((acc, v, i) => acc + ((v || t.answers[i] !== null || t.review[i] || i === t.currentQ) ? 1 : 0), 0);
+        const notVisitedQ = Math.max(0, totalQ - visitedQ);
+        const statCard = (val, lbl, col) => `
+          <div style="padding:9px 6px;border-radius:11px;border:1px solid var(--border);background:rgba(148,163,184,0.10);text-align:center;">
+            <div style="font-size:18px;font-weight:900;color:${col};">${val}</div>
+            <div style="font-size:10.5px;color:var(--muted);font-weight:700;margin-top:2px;">${lbl}</div>
+          </div>`;
+        return `
+          <div class="modal-backdrop" onclick="closeModal()">
+            <div class="modal-card" onclick="event.stopPropagation()">
+              <div style="font-size:17px;font-weight:900;margin-bottom:6px;">📋 परीक्षा सबमिट सारांश</div>
+              <div style="display:inline-block;padding:3px 10px;border-radius:8px;background:rgba(225,29,72,0.18);border:1px solid rgba(225,29,72,0.5);color:#FB7185;font-size:11.5px;font-weight:800;margin-bottom:12px;">
+                ⏱️ बचा समय (Time Left): ${formatMMSS(t.remainingSec)}
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+                ${statCard(totalQ, "कुल प्रश्न (Total)", "var(--text)")}
+                ${statCard(attemptedQ, "उत्तर दिए (Attempted)", "#10B981")}
+                ${statCard(skippedQ, "छोड़े गए (Skipped)", "#E11D48")}
+                ${statCard(markedQ, "रिव्यू (Review)", "#F59E0B")}
+                ${statCard(visitedQ, "देखे गए (Visited)", "#0EA5E9")}
+                ${statCard(notVisitedQ, "नहीं देखे (Not Visited)", "#94A3B8")}
+              </div>
+              <div style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;">क्या आप वाकई परीक्षा अंतिम रूप से सबमिट करना चाहते हैं?</div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline" style="flex:1;" onclick="closeModal()">वापस जाएं</button>
+                <button class="btn-primary" style="flex:1;background:var(--green);" onclick="submitExamConfirmed()">✅ हाँ, सबमिट करें</button>
               </div>
             </div>
           </div>`;
@@ -2663,7 +2706,8 @@
       try { sessionStorage.removeItem("web_mock_active_test"); } catch {}
       goScreen(state.prevScreen || "HOME");
     };
-    window.confirmSubmit = () => { if (confirm("क्या आप वाकई परीक्षा सबमिट करना चाहते हैं?")) finishExam(); };
+    window.confirmSubmit = () => { state.modal = "SUBMIT_CONFIRM"; render(); };
+    window.submitExamConfirmed = () => { state.modal = null; finishExam(); };
     window.openModal = (m) => { state.modal = m; render(); };
     function renderTestDescHtml(subtitle, uidKey) {
       const txt = String(subtitle || "").trim();
