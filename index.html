@@ -2939,110 +2939,131 @@
       return outCan;
     }
 
-    function getOmrBubbleCenters(w, h, layoutKey) {
-      const spec = OMR_LAYOUT_PRESETS[layoutKey || omrState.detectedLayout] || OMR_LAYOUT_PRESETS["30x4"];
-      const cols = spec.cols;
-      const rows = spec.rowsPerCol;
-      const gapFrac = (omrState.cfgColGap / 100);
-      const colW = w / (cols + gapFrac * (cols - 1));
-      const gapW = colW * gapFrac;
-      const leftPadFrac = omrState.cfgLeftPad / 100;
-      const rightPadFrac = (omrState.cfgRightPad || 8) / 100;
-      const gridTop = h * ((omrState.cfgTopPad || 3) / 100);
-      const rowH = (h - gridTop - h * 0.005) / rows;
-      const items = [];
-      let qNum = 1;
-      for (let c = 0; c < cols; c++) {
-        const colX = c * (colW + gapW);
-        const bblStart = colX + colW * leftPadFrac;
-        const bblSpan = colW * Math.max(0.35, 1 - leftPadFrac - rightPadFrac);
-        const stepX = bblSpan / 5;
-        const radius = Math.max(4, Math.min(stepX * 0.38, rowH * 0.38));
-        for (let r = 0; r < rows; r++) {
-          if (qNum > 120) break;
-          const cy = gridTop + (r + 0.5) * rowH;
-          const opts = [];
-          for (let o = 0; o < 5; o++) {
-            opts.push({ cx: bblStart + (o + 0.5) * stepX, cy, r: radius });
-          }
-          items.push({ qIndex: qNum - 1, opts });
-          qNum++;
-        }
+    // Compute exact auto-trimmed outer grid bounds, detect 4-col (30x4) vs 5-col (25x5) via bright inter-column gutters,
+    // and snap onto each individual column box [cx0..cx1] + header line [hdrY..botY] automatically!
+    function analyzeWarpedGridGeometry(can, forcedLayout = null) {
+      const w = can.width, h = can.height;
+      const data = can.getContext("2d").getImageData(0, 0, w, h).data;
+      const ink = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        // Blue carbon ink & blue grid borders absorb Red strongly: 65% R + 35% G
+        ink[p] = 0.65 * data[i] + 0.35 * data[i + 1];
       }
-      return items;
+
+      // Column brightness profile (middle 76% vertically) & Row brightness profile (middle 84% horizontally)
+      const colMean = new Float32Array(w);
+      const yA = Math.floor(h * 0.12), yB = Math.floor(h * 0.88);
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let y = yA; y < yB; y++) s += ink[y * w + x];
+        colMean[x] = s / Math.max(1, yB - yA);
+      }
+      const rowMean = new Float32Array(h);
+      const xA = Math.floor(w * 0.08), xB = Math.floor(w * 0.92);
+      for (let y = 0; y < h; y++) {
+        let s = 0;
+        for (let x = xA; x < xB; x++) s += ink[y * w + x];
+        rowMean[y] = s / Math.max(1, xB - xA);
+      }
+
+      const pctile = (arr, p) => {
+        const s = Array.from(arr).sort((a, b) => a - b);
+        return s[Math.min(s.length - 1, Math.max(0, Math.floor(s.length * p)))];
+      };
+
+      // Auto-trim outer white margins even if user placed 4 corners loosely
+      const colThresh = pctile(colMean, 0.85) - 6;
+      const rowThresh = pctile(rowMean, 0.85) - 6;
+      let gx0 = 0, gx1 = w - 1, gy0 = 0, gy1 = h - 1;
+      for (let x = 0; x < w; x++) { if (colMean[x] < colThresh) { gx0 = x; break; } }
+      for (let x = w - 1; x >= 0; x--) { if (colMean[x] < colThresh) { gx1 = x; break; } }
+      for (let y = 0; y < h; y++) { if (rowMean[y] < rowThresh) { gy0 = y; break; } }
+      for (let y = h - 1; y >= 0; y--) { if (rowMean[y] < rowThresh) { gy1 = y; break; } }
+      if (gx1 - gx0 < w * 0.5) { gx0 = 0; gx1 = w - 1; }
+      if (gy1 - gy0 < h * 0.5) { gy0 = 0; gy1 = h - 1; }
+      const gw = gx1 - gx0, gh = gy1 - gy0;
+
+      // Gutter-contrast score for 4 columns (30x4) vs 5 columns (25x5)
+      const gutterScore = (ncols) => {
+        let gSum = 0, mSum = 0;
+        for (let k = 1; k < ncols; k++) {
+          const cx = gx0 + Math.round(gw * k / ncols);
+          const win = [];
+          for (let x = Math.max(gx0, cx - 18); x <= Math.min(gx1, cx + 18); x++) win.push(colMean[x]);
+          gSum += pctile(win, 0.85);
+        }
+        for (let k = 0; k < ncols; k++) {
+          const cx = gx0 + Math.round(gw * (k + 0.5) / ncols);
+          let s = 0, c = 0;
+          for (let x = Math.max(gx0, cx - 18); x <= Math.min(gx1, cx + 18); x++) { s += colMean[x]; c++; }
+          mSum += s / Math.max(1, c);
+        }
+        return (gSum / (ncols - 1)) - (mSum / ncols);
+      };
+
+      const g4 = gutterScore(4);
+      const g5 = gutterScore(5);
+      const layout = forcedLayout || (g4 >= g5 ? "30x4" : "25x5");
+      const ncols = layout === "25x5" ? 5 : 4;
+      const nrows = layout === "25x5" ? 25 : 30;
+
+      // Find exact white gutter peaks between each adjacent column box
+      const gutterXs = [gx0];
+      for (let k = 1; k < ncols; k++) {
+        const cx = gx0 + Math.round(gw * k / ncols);
+        let bestX = cx, bestV = -1;
+        for (let x = Math.max(gx0, cx - 26); x <= Math.min(gx1, cx + 26); x++) {
+          if (colMean[x] > bestV) { bestV = colMean[x]; bestX = x; }
+        }
+        gutterXs.push(bestX);
+      }
+      gutterXs.push(gx1);
+
+      // Snap each individual column box to its exact left & right blue borders
+      const colBoxes = [];
+      for (let c = 0; c < ncols; c++) {
+        const a = gutterXs[c], b = gutterXs[c + 1];
+        const seg = [];
+        for (let x = a; x <= b; x++) seg.push(colMean[x]);
+        const t = pctile(seg, 0.85) - 5;
+        let cx0 = a, cx1 = b;
+        for (let x = a; x <= b; x++) { if (colMean[x] < t) { cx0 = x; break; } }
+        for (let x = b; x >= a; x--) { if (colMean[x] < t) { cx1 = x; break; } }
+        if (cx1 - cx0 < (b - a) * 0.5) { cx0 = a; cx1 = b; }
+        colBoxes.push([cx0, cx1]);
+      }
+
+      // Snap top header line (dark horizontal border under "Q.No. | ANSWER") & bottom border line
+      const hdrStart = gy0 + Math.floor(gh * 0.015);
+      const hdrEnd = gy0 + Math.floor(gh * 0.068);
+      let hdrY = gy0 + Math.floor(gh * ((omrState.cfgTopPad || 3) / 100));
+      let minHdrV = 999;
+      for (let y = hdrStart; y < Math.min(h, hdrEnd); y++) {
+        if (rowMean[y] < minHdrV) { minHdrV = rowMean[y]; hdrY = y; }
+      }
+
+      const botStart = gy1 - Math.floor(gh * 0.045);
+      let botY = gy1;
+      let minBotV = 999;
+      for (let y = Math.max(hdrY + 50, botStart); y <= gy1; y++) {
+        if (rowMean[y] < minBotV) { minBotV = rowMean[y]; botY = y; }
+      }
+
+      return { ink, w, h, layout, ncols, nrows, colBoxes, hdrY, botY, gx0, gx1, gy0, gy1 };
     }
 
-    // Auto-detect whether the uploaded OMR photo is 30x4 (4 cols) or 25x5 (5 cols + 5 blank slots at bottom-right)
     function autoDetectOmrLayoutAndWarp() {
       const img = omrState.photoImg;
       if (!img) return;
-      const c = omrState.corners;
-      const topW = Math.hypot((c[1].x - c[0].x) * img.width, (c[1].y - c[0].y) * img.height);
-      const botW = Math.hypot((c[2].x - c[3].x) * img.width, (c[2].y - c[3].y) * img.height);
-      const leftH = Math.hypot((c[3].x - c[0].x) * img.width, (c[3].y - c[0].y) * img.height);
-      const rightH = Math.hypot((c[2].x - c[1].x) * img.width, (c[2].y - c[1].y) * img.height);
-      const quadAspect = ((topW + botW) / 2) / Math.max(1, (leftH + rightH) / 2);
-
-      const can30 = warpOmrForLayout("30x4");
-      const can25 = warpOmrForLayout("25x5");
-
-      // Score each layout by: (a) how many crisp single-bubble rows are found, (b) bottom-right empty-zone check for 25x5, (c) aspect ratio fit
-      const scoreLayout = (can, lKey) => {
-        const w = can.width, h = can.height;
-        const data = can.getContext("2d").getImageData(0, 0, w, h).data;
-        const centers = getOmrBubbleCenters(w, h, lKey);
-        let crispRows = 0, totalDrop = 0;
-        for (const item of centers) {
-          const lums = item.opts.map(b => {
-            const cx = Math.round(b.cx), cy = Math.round(b.cy);
-            const i = (Math.max(0, Math.min(h - 1, cy)) * w + Math.max(0, Math.min(w - 1, cx))) * 4;
-            return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-          });
-          const sorted = [...lums].sort((a, b) => b - a);
-          const base = (sorted[0] + sorted[1] + sorted[2]) / 3;
-          const maxDrop = base - sorted[4];
-          const secondDrop = base - sorted[3];
-          if (maxDrop >= 18 && maxDrop - secondDrop >= 8) {
-            crispRows++;
-            totalDrop += maxDrop;
-          }
-        }
-        // For 25x5, bottom 20% of right-most 20% should be notably brighter (5 empty slots) than top 80% of col 5
-        let emptyBonus = 0;
-        if (lKey === "25x5") {
-          let botSum = 0, botCnt = 0, topSum = 0, topCnt = 0;
-          for (let y = Math.floor(h * 0.82); y < h - 4; y += 3) {
-            for (let x = Math.floor(w * 0.82); x < w - 4; x += 3) {
-              const i = (y * w + x) * 4;
-              botSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-              botCnt++;
-            }
-          }
-          for (let y = Math.floor(h * 0.10); y < Math.floor(h * 0.78); y += 6) {
-            for (let x = Math.floor(w * 0.82); x < w - 4; x += 4) {
-              const i = (y * w + x) * 4;
-              topSum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-              topCnt++;
-            }
-          }
-          const diff = (botSum / Math.max(1, botCnt)) - (topSum / Math.max(1, topCnt));
-          if (diff > 6) emptyBonus = 18;
-        }
-        const idealAspect = lKey === "25x5" ? 1.08 : 0.85;
-        const aspectScore = Math.max(0, 15 - Math.abs(quadAspect - idealAspect) * 28);
-        return crispRows * 1.5 + (totalDrop / 120) * 0.25 + emptyBonus + aspectScore;
-      };
-
-      const s30 = scoreLayout(can30, "30x4");
-      const s25 = scoreLayout(can25, "25x5");
-      if (s25 > s30) {
-        omrState.detectedLayout = "25x5";
-        omrState.warpedCanvas = can25;
-      } else {
-        omrState.detectedLayout = "30x4";
-        omrState.warpedCanvas = can30;
-      }
+      // Warp once cleanly and detect exact column count (4 vs 5) from vertical white gutters
+      const can = warpOmrForLayout("30x4");
+      const geom = analyzeWarpedGridGeometry(can, null);
+      omrState.detectedLayout = geom.layout;
+      omrState.warpedCanvas = geom.layout === "25x5" ? warpOmrForLayout("25x5") : can;
       omrState.autoDetectNote = `✨ Auto-Detected: ${OMR_LAYOUT_PRESETS[omrState.detectedLayout].label}`;
+      omrState.cfgLeftPad = 30;
+      omrState.cfgRightPad = 8;
+      omrState.cfgSensitivity = 18;
     }
 
     function scanWarpedOmrAndDrawOverlay() {
@@ -3054,82 +3075,108 @@
       const ctx = prevCan.getContext("2d");
       ctx.drawImage(warped, 0, 0);
 
-      const sCtx = warped.getContext("2d");
-      const imgData = sCtx.getImageData(0, 0, w, h).data;
-      const centers = getOmrBubbleCenters(w, h, omrState.detectedLayout);
+      const geom = analyzeWarpedGridGeometry(warped, omrState.detectedLayout);
+      const { ink, ncols, nrows, colBoxes, hdrY, botY } = geom;
+      // Allow fine-tune offset via sliders if needed
+      const topAdj = ((omrState.cfgTopPad - 3) / 100) * (botY - hdrY);
+      const gridTop = Math.max(0, hdrY + topAdj);
+      const rowH = Math.max(8, (botY - gridTop) / nrows);
+      const leftPadFrac = (omrState.cfgLeftPad || 30) / 100;
+      const rightPadFrac = (omrState.cfgRightPad || 8) / 100;
+      const sens = omrState.cfgSensitivity || 18;
       const letters = ["A", "B", "C", "D", "E"];
-      const sens = omrState.cfgSensitivity;
       const newAns = Array(120).fill(null);
       const doubts = new Set();
 
-      for (const item of centers) {
-        const lums = item.opts.map(b => {
-          const vals = [];
-          const rr = b.r * b.r;
-          const x0 = Math.max(0, Math.floor(b.cx - b.r));
-          const x1 = Math.min(w - 1, Math.ceil(b.cx + b.r));
-          const y0 = Math.max(0, Math.floor(b.cy - b.r));
-          const y1 = Math.min(h - 1, Math.ceil(b.cy + b.r));
-          for (let y = y0; y <= y1; y++) {
-            for (let x = x0; x <= x1; x++) {
-              const dx = x - b.cx, dy = y - b.cy;
-              if (dx * dx + dy * dy <= rr) {
-                const i = (y * w + x) * 4;
-                // Blue carbon ink strongly absorbs Red channel; 65% R + 35% G maximizes contrast on RSSB blue carbon copies
-                vals.push(0.65 * imgData[i] + 0.35 * imgData[i + 1]);
+      let qIdx = 0;
+      for (let c = 0; c < ncols; c++) {
+        const [cx0, cx1] = colBoxes[c];
+        const cw = cx1 - cx0;
+        // Faint column snap frame
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(cx0, gridTop, cw, botY - gridTop);
+
+        const bblStart = cx0 + cw * leftPadFrac;
+        const bblSpan = cw * Math.max(0.35, 1 - leftPadFrac - rightPadFrac);
+        const stepX = bblSpan / 5;
+        const radius = Math.max(4, Math.min(stepX * 0.36, rowH * 0.36));
+
+        for (let r = 0; r < nrows; r++) {
+          if (qIdx >= 120) break;
+          const cy = gridTop + (r + 0.5) * rowH;
+          const opts = [];
+          const lums = [];
+          for (let o = 0; o < 5; o++) {
+            const cx = bblStart + (o + 0.5) * stepX;
+            opts.push({ cx, cy, r: radius });
+            const vals = [];
+            const rr = radius * radius;
+            const x0 = Math.max(0, Math.floor(cx - radius));
+            const x1 = Math.min(w - 1, Math.ceil(cx + radius));
+            const y0 = Math.max(0, Math.floor(cy - radius));
+            const y1 = Math.min(h - 1, Math.ceil(cy + radius));
+            for (let y = y0; y <= y1; y++) {
+              for (let x = x0; x <= x1; x++) {
+                const dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy <= rr) vals.push(ink[y * w + x]);
               }
             }
+            if (!vals.length) { lums.push(255); continue; }
+            vals.sort((a, b) => a - b);
+            const take = Math.max(1, Math.floor(vals.length * 0.40));
+            let s = 0;
+            for (let k = 0; k < take; k++) s += vals[k];
+            lums.push(s / take);
           }
-          if (!vals.length) return 255;
-          vals.sort((a, b) => a - b);
-          // Average darkest 45% of pixels inside bubble so slightly shifted carbon marks still read accurately
-          const take = Math.max(1, Math.floor(vals.length * 0.45));
-          let sum = 0;
-          for (let k = 0; k < take; k++) sum += vals[k];
-          return sum / take;
-        });
 
-        const sorted = [...lums].sort((a, b) => b - a);
-        const baseline = (sorted[0] + sorted[1] + sorted[2]) / 3;
-        const drops = lums.map(l => baseline - l);
-        const marked = [];
-        for (let o = 0; o < 5; o++) {
-          if (drops[o] >= sens) marked.push(o);
-        }
+          const sorted = [...lums].sort((a, b) => b - a);
+          const baseline = (sorted[0] + sorted[1] + sorted[2]) / 3;
+          const drops = lums.map(l => baseline - l);
+          let marked = [];
+          for (let o = 0; o < 5; o++) {
+            if (drops[o] >= sens) marked.push(o);
+          }
+          // Avoid false "Double" from slight smudges: only keep secondary marks if >= 65% as dark as the darkest bubble
+          if (marked.length > 1) {
+            const maxD = Math.max(...drops);
+            marked = marked.filter(o => drops[o] >= maxD * 0.65);
+          }
 
-        if (marked.length === 1) {
-          newAns[item.qIndex] = letters[marked[0]];
-          if (drops[marked[0]] < sens + 7) doubts.add(item.qIndex);
-        } else if (marked.length > 1) {
-          newAns[item.qIndex] = "MULTI";
-          doubts.add(item.qIndex);
-        } else {
-          newAns[item.qIndex] = null;
-          if (Math.max(...drops) > sens * 0.65) doubts.add(item.qIndex);
-        }
-
-        // Draw crisp visual verification overlay on every bubble
-        item.opts.forEach((b, o) => {
-          ctx.beginPath();
-          ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
-          if (marked.includes(o)) {
-            const col = marked.length > 1 ? "#EF4444" : (o === 4 ? "#F59E0B" : "#10B981");
-            ctx.fillStyle = marked.length > 1 ? "rgba(239,68,68,0.35)" : (o === 4 ? "rgba(245,158,11,0.35)" : "rgba(16,185,129,0.35)");
-            ctx.fill();
-            ctx.strokeStyle = col;
-            ctx.lineWidth = 2.8;
-            ctx.stroke();
-            ctx.fillStyle = "#FFFFFF";
-            ctx.font = `bold ${Math.max(8, Math.round(b.r * 1.2))}px sans-serif`;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(letters[o], b.cx, b.cy + 0.5);
+          if (marked.length === 1) {
+            newAns[qIdx] = letters[marked[0]];
+            if (drops[marked[0]] < sens + 5) doubts.add(qIdx);
+          } else if (marked.length > 1) {
+            newAns[qIdx] = "MULTI";
+            doubts.add(qIdx);
           } else {
-            ctx.strokeStyle = "rgba(14, 165, 233, 0.45)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
+            newAns[qIdx] = null;
+            if (Math.max(...drops) > sens * 0.72) doubts.add(qIdx);
           }
-        });
+
+          opts.forEach((b, o) => {
+            ctx.beginPath();
+            ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
+            if (marked.includes(o)) {
+              const col = marked.length > 1 ? "#EF4444" : (o === 4 ? "#F59E0B" : "#10B981");
+              ctx.fillStyle = marked.length > 1 ? "rgba(239,68,68,0.34)" : (o === 4 ? "rgba(245,158,11,0.34)" : "rgba(16,185,129,0.34)");
+              ctx.fill();
+              ctx.strokeStyle = col;
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
+              ctx.fillStyle = "#FFFFFF";
+              ctx.font = `bold ${Math.max(8, Math.round(b.r * 1.15))}px sans-serif`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(letters[o], b.cx, b.cy + 0.5);
+            } else {
+              ctx.strokeStyle = "rgba(14, 165, 233, 0.45)";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          });
+          qIdx++;
+        }
       }
 
       omrState.answers = newAns;
@@ -3144,7 +3191,6 @@
         statEl.innerHTML = `✅ A–D: <strong>${filled}</strong> &nbsp;|&nbsp; 🟡 E: <strong>${eCnt}</strong> &nbsp;|&nbsp; ⬜ खाली: <strong>${blank}</strong> &nbsp;|&nbsp; 🔴 डबल: <strong>${multi}</strong>`;
       }
 
-      // Render complete 1–120 Detected Marks Preview Chips right below the scanned image
       const chipsEl = document.getElementById("omr-detected-preview-grid");
       if (chipsEl) {
         chipsEl.innerHTML = newAns.map((val, idx) => {
