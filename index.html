@@ -953,12 +953,174 @@
       .match-tbl td { background: #fff !important; color: #000 !important; padding: 2px 5px; border: 1px solid #cbd5e1; line-height: 1.3; }
     }
 
+  
+    /* ==================== RSSB CET OMR CHECKER ==================== */
+    .omr-promo-card {
+      background: linear-gradient(125deg, #1E1B4B 0%, #0F1E46 55%, #064E3B 100%);
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      border-radius: 16px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+    .omr-promo-badge {
+      display: inline-block;
+      background: var(--green);
+      color: #04130D;
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 99px;
+      margin-bottom: 4px;
+    }
+    .omr-mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .omr-tab-btn {
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .omr-tab-btn.active {
+      background: linear-gradient(90deg, var(--rose), #BE123C);
+      border-color: var(--rose);
+      color: #FFFFFF;
+    }
+    .omr-canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #04091A;
+      border: 1.5px solid var(--sky);
+      border-radius: 14px;
+      overflow: hidden;
+      touch-action: none;
+      margin: 10px 0;
+    }
+    .omr-canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .omr-col-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+    }
+    .omr-q-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .omr-q-row:last-child { border-bottom: none; }
+    .omr-q-row.doubt { background: rgba(245, 158, 11, 0.13); border-radius: 8px; }
+    .omr-q-num {
+      width: 34px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .omr-bubbles {
+      display: flex;
+      gap: 7px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .omr-bbl {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(148, 163, 184, 0.55);
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s;
+    }
+    .omr-bbl.sel {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #FFFFFF;
+      box-shadow: 0 0 8px rgba(14, 165, 233, 0.45);
+    }
+    .omr-bbl.sel-e {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #09090B;
+    }
+    .omr-bbl.sel-multi {
+      background: var(--red);
+      border-color: var(--red);
+      color: #FFFFFF;
+    }
+    .omr-disq-banner {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1.5px solid var(--red);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      color: #FCA5A5;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    body.light-theme .omr-disq-banner { background: #FEF2F2; color: #B91C1C; }
+    .omr-qual-banner {
+      background: rgba(16, 185, 129, 0.15);
+      border: 1.5px solid var(--green);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      color: #6EE7B7;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    body.light-theme .omr-qual-banner { background: #ECFDF5; color: #047857; }
+    .omr-res-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .omr-res-tbl th, .omr-res-tbl td {
+      padding: 6px 5px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .omr-res-tbl th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
   </style>
 </head>
 <body>
   <aside id="desktop-sidebar" class="desktop-sidebar"></aside>
   <div id="app" class="app-shell"></div>
   <input type="file" id="local-avatar-input" accept="image/*" style="display:none" onchange="onLocalPhotoPicked(event)" />
+  <input type="file" id="omr-photo-input" accept="image/*" style="display:none" onchange="onOmrPhotoPicked(event)" />
   <div id="print-sheet"></div>
 
   <script>
@@ -1819,6 +1981,7 @@
             <div class="side-link ${isTests ? "active" : ""}" onclick="goScreen('MY_TESTS')"><span>📊</span><span>My Tests</span></div>
             <div class="side-link ${isSol ? "active" : ""}" onclick="goScreen('SOLUTIONS')"><span>📄</span><span>Solutions & PDF</span></div>
             <div class="side-link ${isCustom ? "active" : ""}" onclick="goScreen('CUSTOM_BUILDER')"><span>📝</span><span>Custom Test</span></div>
+            <div class="side-link ${scr === "OMR_CHECKER" ? "active" : ""}" onclick="goScreen('OMR_CHECKER')"><span>🎯</span><span>OMR Checker</span></div>
             <div class="side-link ${isSet ? "active" : ""}" onclick="goScreen('SETTINGS')"><span>⚙️</span><span>Settings</span></div>
           </div>
         </div>
@@ -1977,6 +2140,15 @@
           <div class="quick-tile" onclick="goScreen('CUSTOM_BUILDER')"><div class="quick-icon" style="background:rgba(14,165,233,0.35)">📝</div><div class="quick-label">Custom Test</div></div>
           <div class="quick-tile" onclick="openModal('PERFORMANCE')"><div class="quick-icon" style="background:rgba(139,92,246,0.35)">📈</div><div class="quick-label">Performance</div></div>
           <div class="quick-tile" onclick="goScreen('SOLUTIONS')"><div class="quick-icon" style="background:rgba(245,158,11,0.35)">🏆</div><div class="quick-label">Results</div></div>
+        </div>
+
+        <div class="omr-promo-card" onclick="goScreen('OMR_CHECKER')">
+          <div style="flex:1;min-width:0;">
+            <span class="omr-promo-badge">NEW • RSSB CET 12th</span>
+            <div style="font-size:14.5px;font-weight:900;">🎯 Official OMR Sheet Checker</div>
+            <div style="font-size:11px;color:#CBD5E1;margin-top:2px;">📷 Photo Scan + ✏️ Manual • 30×4 & 25×5 • 10% E-Rule</div>
+          </div>
+          <span class="btn-gold" style="padding:7px 12px;font-size:11.5px;flex-shrink:0;">Check ➔</span>
         </div>
 
         <div class="sec-head">
@@ -2595,6 +2767,737 @@
       return "";
     }
 
+
+    // ==================== 6B. RSSB CET 12TH OFFICIAL OMR CHECKER ====================
+    // 3 दिसंबर को ऑफिशियल Answer Key आने पर यहीं हर Shift + Paper Code की 120-अक्षर की Key (A/B/C/D) अपडेट की जाएगी।
+    const RSSB_OMR_CATALOG = {
+      shift1_30x4: {
+        label: "Shift 1 — 30×4 लेआउट (120 प्रश्न)",
+        layout: "30x4",
+        cols: 4,
+        rowsPerCol: 30,
+        totalQuestions: 120,
+        codes: {
+          "Master / Series A": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series B": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series C": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series D": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" }
+        }
+      },
+      shift2_25x5: {
+        label: "Shift 2 — 25×5 लेआउट (120 प्रश्न + 5 खाली)",
+        layout: "25x5",
+        cols: 5,
+        rowsPerCol: 25,
+        totalQuestions: 120,
+        codes: {
+          "Master / Series A": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series B": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series C": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" },
+          "Series D": { status: "PENDING", releaseNote: "⏳ Official Answer Key 3 दिसंबर को अपडेट होगी।", key: "" }
+        }
+      },
+      demo_30x4: {
+        label: "🧪 Demo टेस्ट (30×4 — Scanner चेक करने हेतु)",
+        layout: "30x4",
+        cols: 4,
+        rowsPerCol: 30,
+        totalQuestions: 120,
+        codes: {
+          "Demo Key (120 Qs)": {
+            status: "READY",
+            releaseNote: "यह केवल OMR Scanner और मार्किंग नियम टेस्ट करने के लिए डेमो Key है।",
+            key: "ABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCDABCD"
+          }
+        }
+      },
+      demo_25x5: {
+        label: "🧪 Demo टेस्ट (25×5 — Scanner चेक करने हेतु)",
+        layout: "25x5",
+        cols: 5,
+        rowsPerCol: 25,
+        totalQuestions: 120,
+        codes: {
+          "Demo Key (120 Qs)": {
+            status: "READY",
+            releaseNote: "यह केवल 25×5 OMR Scanner और मार्किंग नियम टेस्ट करने के लिए डेमो Key है।",
+            key: "DCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBADCBA"
+          }
+        }
+      }
+    };
+
+    const omrState = {
+      shiftId: "shift1_30x4",
+      paperCode: "Master / Series A",
+      mode: "PHOTO", // "PHOTO" | "MANUAL" | "RESULT"
+      answers: Array(120).fill(null), // null | "A" | "B" | "C" | "D" | "E" | "MULTI"
+      doubtSet: new Set(),
+      activeCol: 0,
+      resFilter: "ALL",
+      photoImg: null,
+      photoStep: "UPLOAD", // "UPLOAD" | "CORNERS" | "PREVIEW"
+      corners: [
+        { x: 0.08, y: 0.18 },
+        { x: 0.92, y: 0.18 },
+        { x: 0.92, y: 0.92 },
+        { x: 0.08, y: 0.92 }
+      ],
+      draggingCorner: -1,
+      cfgLeftPad: 22,     // % of each column reserved for Q-number on left
+      cfgColGap: 4,       // % gap between columns
+      cfgSensitivity: 18, // luminance drop threshold (higher = stricter)
+      warpedCanvas: null,
+      lastResult: null
+    };
+
+    function getActiveOmrShift() {
+      return RSSB_OMR_CATALOG[omrState.shiftId] || RSSB_OMR_CATALOG.shift1_30x4;
+    }
+    function getActiveOmrCodeObj() {
+      const sh = getActiveOmrShift();
+      if (!sh.codes[omrState.paperCode]) omrState.paperCode = Object.keys(sh.codes)[0];
+      return sh.codes[omrState.paperCode];
+    }
+
+    // Pure-JS 8x8 Gaussian Elimination for 2D Homography (dest -> src)
+    function computeHomography(srcPts, dstPts) {
+      const A = [];
+      const b = [];
+      for (let i = 0; i < 4; i++) {
+        const x = srcPts[i].x, y = srcPts[i].y;
+        const u = dstPts[i].x, v = dstPts[i].y;
+        A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+        A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+      }
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        let maxRow = i;
+        for (let r = i + 1; r < n; r++) {
+          if (Math.abs(A[r][i]) > Math.abs(A[maxRow][i])) maxRow = r;
+        }
+        [A[i], A[maxRow]] = [A[maxRow], A[i]];
+        [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        const piv = A[i][i] || 1e-12;
+        for (let c = i; c < n; c++) A[i][c] /= piv;
+        b[i] /= piv;
+        for (let r = 0; r < n; r++) {
+          if (r === i) continue;
+          const f = A[r][i];
+          for (let c = i; c < n; c++) A[r][c] -= f * A[i][c];
+          b[r] -= f * b[i];
+        }
+      }
+      return [b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], 1];
+    }
+
+    function warpOmrToFlatCanvas() {
+      const img = omrState.photoImg;
+      if (!img) return null;
+      const sh = getActiveOmrShift();
+      const outW = sh.cols === 5 ? 900 : 800;
+      const outH = sh.cols === 5 ? 860 : 960;
+
+      // Draw scaled source onto offscreen canvas for fast pixel sampling
+      const maxSrc = 1200;
+      const scale = Math.min(1, maxSrc / Math.max(img.width, img.height));
+      const sw = Math.round(img.width * scale);
+      const shPx = Math.round(img.height * scale);
+      const srcCan = document.createElement("canvas");
+      srcCan.width = sw; srcCan.height = shPx;
+      const sCtx = srcCan.getContext("2d");
+      sCtx.drawImage(img, 0, 0, sw, shPx);
+      const srcData = sCtx.getImageData(0, 0, sw, shPx).data;
+
+      const dstPts = [
+        { x: 0, y: 0 }, { x: outW - 1, y: 0 },
+        { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }
+      ];
+      const srcPts = omrState.corners.map(c => ({ x: c.x * sw, y: c.y * shPx }));
+      const H = computeHomography(dstPts, srcPts);
+
+      const outCan = document.createElement("canvas");
+      outCan.width = outW; outCan.height = outH;
+      const oCtx = outCan.getContext("2d");
+      const oImg = oCtx.createImageData(outW, outH);
+      const od = oImg.data;
+
+      for (let y = 0; y < outH; y++) {
+        for (let x = 0; x < outW; x++) {
+          const denom = H[6] * x + H[7] * y + H[8];
+          const sx = Math.round((H[0] * x + H[1] * y + H[2]) / denom);
+          const sy = Math.round((H[3] * x + H[4] * y + H[5]) / denom);
+          const di = (y * outW + x) * 4;
+          if (sx >= 0 && sx < sw && sy >= 0 && sy < shPx) {
+            const si = (sy * sw + sx) * 4;
+            od[di] = srcData[si];
+            od[di + 1] = srcData[si + 1];
+            od[di + 2] = srcData[si + 2];
+            od[di + 3] = 255;
+          } else {
+            od[di] = 255; od[di + 1] = 255; od[di + 2] = 255; od[di + 3] = 255;
+          }
+        }
+      }
+      oCtx.putImageData(oImg, 0, 0);
+      omrState.warpedCanvas = outCan;
+      return outCan;
+    }
+
+    function getOmrBubbleCenters(w, h) {
+      const sh = getActiveOmrShift();
+      const cols = sh.cols;
+      const rows = sh.rowsPerCol;
+      const gapFrac = (omrState.cfgColGap / 100);
+      const colW = w / (cols + gapFrac * (cols - 1));
+      const gapW = colW * gapFrac;
+      const leftPadFrac = omrState.cfgLeftPad / 100;
+      const rowH = h / rows;
+      const items = [];
+      let qNum = 1;
+      for (let c = 0; c < cols; c++) {
+        const colX = c * (colW + gapW);
+        const bblStart = colX + colW * leftPadFrac;
+        const bblSpan = colW * (1 - leftPadFrac - 0.03);
+        const stepX = bblSpan / 5;
+        const radius = Math.max(4, Math.min(stepX * 0.34, rowH * 0.34));
+        for (let r = 0; r < rows; r++) {
+          if (qNum > sh.totalQuestions) break;
+          const cy = (r + 0.5) * rowH;
+          const opts = [];
+          for (let o = 0; o < 5; o++) {
+            opts.push({ cx: bblStart + (o + 0.5) * stepX, cy, r: radius });
+          }
+          items.push({ qIndex: qNum - 1, opts });
+          qNum++;
+        }
+      }
+      return items;
+    }
+
+    function scanWarpedOmrAndDrawOverlay() {
+      const warped = omrState.warpedCanvas;
+      const prevCan = document.getElementById("omr-preview-canvas");
+      if (!warped || !prevCan) return;
+      const w = warped.width, h = warped.height;
+      prevCan.width = w; prevCan.height = h;
+      const ctx = prevCan.getContext("2d");
+      ctx.drawImage(warped, 0, 0);
+
+      const sCtx = warped.getContext("2d");
+      const imgData = sCtx.getImageData(0, 0, w, h).data;
+      const centers = getOmrBubbleCenters(w, h);
+      const letters = ["A", "B", "C", "D", "E"];
+      const sens = omrState.cfgSensitivity;
+      const newAns = Array(120).fill(null);
+      const doubts = new Set();
+
+      for (const item of centers) {
+        const lums = item.opts.map(b => {
+          let sum = 0, cnt = 0;
+          const rr = b.r * b.r;
+          const x0 = Math.max(0, Math.floor(b.cx - b.r));
+          const x1 = Math.min(w - 1, Math.ceil(b.cx + b.r));
+          const y0 = Math.max(0, Math.floor(b.cy - b.r));
+          const y1 = Math.min(h - 1, Math.ceil(b.cy + b.r));
+          for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+              const dx = x - b.cx, dy = y - b.cy;
+              if (dx * dx + dy * dy <= rr) {
+                const i = (y * w + x) * 4;
+                sum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+                cnt++;
+              }
+            }
+          }
+          return cnt > 0 ? sum / cnt : 255;
+        });
+
+        // Adaptive row baseline: average of the 3 brightest bubbles in this row
+        const sorted = [...lums].sort((a, b) => b - a);
+        const baseline = (sorted[0] + sorted[1] + sorted[2]) / 3;
+        const drops = lums.map(l => baseline - l);
+        const marked = [];
+        for (let o = 0; o < 5; o++) {
+          if (drops[o] >= sens) marked.push(o);
+        }
+
+        if (marked.length === 1) {
+          newAns[item.qIndex] = letters[marked[0]];
+          if (drops[marked[0]] < sens + 7) doubts.add(item.qIndex);
+        } else if (marked.length > 1) {
+          newAns[item.qIndex] = "MULTI";
+          doubts.add(item.qIndex);
+        } else {
+          newAns[item.qIndex] = null;
+          if (Math.max(...drops) > sens * 0.65) doubts.add(item.qIndex);
+        }
+
+        // Draw live grid overlay circles
+        item.opts.forEach((b, o) => {
+          ctx.beginPath();
+          ctx.arc(b.cx, b.cy, b.r, 0, Math.PI * 2);
+          if (marked.includes(o)) {
+            ctx.strokeStyle = marked.length > 1 ? "#EF4444" : (o === 4 ? "#F59E0B" : "#10B981");
+            ctx.lineWidth = 2.6;
+          } else {
+            ctx.strokeStyle = "rgba(14, 165, 233, 0.55)";
+            ctx.lineWidth = 1.1;
+          }
+          ctx.stroke();
+        });
+      }
+
+      omrState.answers = newAns;
+      omrState.doubtSet = doubts;
+      const statEl = document.getElementById("omr-live-scan-stat");
+      if (statEl) {
+        const filled = newAns.filter(a => a && a !== "E" && a !== "MULTI").length;
+        const eCnt = newAns.filter(a => a === "E").length;
+        const blank = newAns.filter(a => a === null).length;
+        const multi = newAns.filter(a => a === "MULTI").length;
+        statEl.innerHTML = `✅ पढ़े गए: <strong>${filled}</strong> &nbsp;|&nbsp; 🟡 E: <strong>${eCnt}</strong> &nbsp;|&nbsp; ⬜ खाली: <strong>${blank}</strong> &nbsp;|&nbsp; 🔴 डबल: <strong>${multi}</strong>`;
+      }
+    }
+
+    function initOmrCornerCanvas() {
+      const can = document.getElementById("omr-corner-canvas");
+      const img = omrState.photoImg;
+      if (!can || !img) return;
+      const maxW = 700;
+      const sc = Math.min(1, maxW / img.width);
+      can.width = Math.round(img.width * sc);
+      can.height = Math.round(img.height * sc);
+
+      const draw = () => {
+        const ctx = can.getContext("2d");
+        ctx.clearRect(0, 0, can.width, can.height);
+        ctx.drawImage(img, 0, 0, can.width, can.height);
+        const pts = omrState.corners.map(c => ({ x: c.x * can.width, y: c.y * can.height }));
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.closePath();
+        ctx.strokeStyle = "#00F0FF";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "rgba(0, 240, 255, 0.12)";
+        ctx.fill();
+
+        const labels = ["TL", "TR", "BR", "BL"];
+        pts.forEach((p, idx) => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 16, 0, Math.PI * 2);
+          ctx.fillStyle = idx === omrState.draggingCorner ? "#F59E0B" : "#E11D48";
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.stroke();
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(labels[idx], p.x, p.y);
+        });
+      };
+      draw();
+
+      const getPos = (e) => {
+        const rect = can.getBoundingClientRect();
+        return {
+          x: ((e.clientX - rect.left) / rect.width) * can.width,
+          y: ((e.clientY - rect.top) / rect.height) * can.height
+        };
+      };
+      can.onpointerdown = (e) => {
+        const p = getPos(e);
+        let best = -1, bestD = 38;
+        omrState.corners.forEach((c, idx) => {
+          const d = Math.hypot(c.x * can.width - p.x, c.y * can.height - p.y);
+          if (d < bestD) { bestD = d; best = idx; }
+        });
+        if (best >= 0) {
+          omrState.draggingCorner = best;
+          try { can.setPointerCapture(e.pointerId); } catch {}
+          draw();
+        }
+      };
+      can.onpointermove = (e) => {
+        if (omrState.draggingCorner < 0) return;
+        const p = getPos(e);
+        omrState.corners[omrState.draggingCorner] = {
+          x: Math.max(0.01, Math.min(0.99, p.x / can.width)),
+          y: Math.max(0.01, Math.min(0.99, p.y / can.height))
+        };
+        draw();
+      };
+      can.onpointerup = () => { omrState.draggingCorner = -1; draw(); };
+      can.onpointercancel = () => { omrState.draggingCorner = -1; draw(); };
+    }
+
+    function calculateRssbOmrResult() {
+      const sh = getActiveOmrShift();
+      const codeObj = getActiveOmrCodeObj();
+      if (codeObj.status !== "READY" || !codeObj.key || codeObj.key.length < sh.totalQuestions) {
+        alert(codeObj.releaseNote || "इस शिफ्ट की ऑफिशियल Answer Key अभी उपलब्ध नहीं है।");
+        return;
+      }
+      const keyStr = codeObj.key.toUpperCase();
+      const rows = [];
+      let correct = 0, wrong = 0, multi = 0, eSafe = 0, blank = 0;
+
+      for (let i = 0; i < sh.totalQuestions; i++) {
+        const ans = omrState.answers[i];
+        const keyChar = keyStr[i];
+        let status = "BLANK", marks = -(2 / 3);
+        if (ans === "E") {
+          status = "E_SAFE"; marks = 0; eSafe++;
+        } else if (ans === "MULTI") {
+          status = "MULTI"; marks = -(2 / 3); multi++;
+        } else if (ans === null || ans === undefined) {
+          status = "BLANK"; marks = -(2 / 3); blank++;
+        } else if (ans === keyChar) {
+          status = "CORRECT"; marks = 2.0; correct++;
+        } else {
+          status = "WRONG"; marks = -(2 / 3); wrong++;
+        }
+        rows.push({ qNo: i + 1, marked: ans, key: keyChar, status, marks });
+      }
+
+      const maxMarks = sh.totalQuestions * 2;
+      const totalPenaltyQ = wrong + multi + blank;
+      const obtained = (correct * 2) - (totalPenaltyQ * (2 / 3));
+      const pct = Math.max(0, (obtained / maxMarks) * 100);
+      const blankPct = (blank / sh.totalQuestions) * 100;
+      const disqualified = blank > Math.floor(sh.totalQuestions * 0.10); // > 12 for 120 Qs
+
+      omrState.lastResult = {
+        shiftLabel: sh.label,
+        paperCode: omrState.paperCode,
+        totalQuestions: sh.totalQuestions,
+        correct, wrong, multi, eSafe, blank,
+        obtained, maxMarks, pct, blankPct, disqualified, rows
+      };
+      omrState.mode = "RESULT";
+      omrState.resFilter = "ALL";
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function renderOmrChecker() {
+      const sh = getActiveOmrShift();
+      const codeObj = getActiveOmrCodeObj();
+      const codeKeys = Object.keys(sh.codes);
+      const filledCnt = omrState.answers.filter(a => a && a !== "E" && a !== "MULTI").length;
+      const eCnt = omrState.answers.filter(a => a === "E").length;
+      const blankCnt = omrState.answers.filter(a => a === null).length;
+      const multiCnt = omrState.answers.filter(a => a === "MULTI").length;
+
+      let bodyHtml = "";
+
+      if (omrState.mode === "RESULT" && omrState.lastResult) {
+        const r = omrState.lastResult;
+        const filtered = r.rows.filter(row => {
+          if (omrState.resFilter === "ALL") return true;
+          if (omrState.resFilter === "WRONG") return row.status === "WRONG" || row.status === "MULTI";
+          return row.status === omrState.resFilter;
+        });
+        bodyHtml = `
+          ${r.disqualified ? `
+            <div class="omr-disq-banner">
+              <div style="font-size:15px;font-weight:900;margin-bottom:4px;">⚠️ DISQUALIFIED (अयोग्य — RSSB 10% नियम)</div>
+              आपने <strong>${r.blank} प्रश्न (${r.blankPct.toFixed(1)}%)</strong> बिना कोई गोला (A–E) भरे खाली छोड़े हैं। RSSB नियम के अनुसार 10% (12 प्रश्न) से अधिक खाली छोड़ने पर अभ्यर्थी अयोग्य माना जाता है।
+            </div>` : `
+            <div class="omr-qual-banner">
+              ✅ 10% E-Option नियम पास — खाली प्रश्न: ${r.blank}/120 (${r.blankPct.toFixed(1)}%, सीमा ≤ 12 प्रश्न)
+            </div>`}
+
+          <div class="card-box" style="text-align:center;">
+            <div style="font-size:11.5px;color:var(--muted);">${escHtml(r.shiftLabel)} • ${escHtml(r.paperCode)}</div>
+            <div style="font-size:32px;font-weight:900;color:var(--gold);margin:6px 0;">${r.obtained.toFixed(2)} <span style="font-size:16px;color:var(--muted);">/ ${r.maxMarks}</span></div>
+            <div style="font-size:13px;font-weight:800;color:var(--cyan);margin-bottom:12px;">प्रतिशत (Percentage): ${r.pct.toFixed(2)}%</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;">
+              <div style="padding:8px 4px;border-radius:10px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);">
+                <div style="font-size:16px;font-weight:900;color:var(--green);">${r.correct}</div>
+                <div style="font-size:10px;color:var(--muted);">सही (+2)</div>
+              </div>
+              <div style="padding:8px 4px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.4);">
+                <div style="font-size:16px;font-weight:900;color:var(--red);">${r.wrong + r.multi}</div>
+                <div style="font-size:10px;color:var(--muted);">गलत (-2/3)</div>
+              </div>
+              <div style="padding:8px 4px;border-radius:10px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);">
+                <div style="font-size:16px;font-weight:900;color:var(--gold);">${r.eSafe}</div>
+                <div style="font-size:10px;color:var(--muted);">E भरा (0)</div>
+              </div>
+              <div style="padding:8px 4px;border-radius:10px;background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.4);">
+                <div style="font-size:16px;font-weight:900;color:var(--rose);">${r.blank}</div>
+                <div style="font-size:10px;color:var(--muted);">खाली (-2/3)</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-outline" style="flex:1;" onclick="setOmrMode('MANUAL')">✏️ OMR सुधारें</button>
+              <button class="btn-primary" style="flex:1;" onclick="printOmrScorecardPdf()">🖨️ Save PDF</button>
+            </div>
+          </div>
+
+          <div class="chip-row">
+            <div class="chip ${omrState.resFilter === "ALL" ? "active" : ""}" onclick="setOmrResFilter('ALL')">All (${r.rows.length})</div>
+            <div class="chip ${omrState.resFilter === "CORRECT" ? "active" : ""}" onclick="setOmrResFilter('CORRECT')">✅ सही (${r.correct})</div>
+            <div class="chip ${omrState.resFilter === "WRONG" ? "active" : ""}" onclick="setOmrResFilter('WRONG')">❌ गलत (${r.wrong + r.multi})</div>
+            <div class="chip ${omrState.resFilter === "BLANK" ? "active" : ""}" onclick="setOmrResFilter('BLANK')">⬜ खाली (${r.blank})</div>
+            <div class="chip ${omrState.resFilter === "E_SAFE" ? "active" : ""}" onclick="setOmrResFilter('E_SAFE')">🟡 E (${r.eSafe})</div>
+          </div>
+
+          <div class="card-box" style="padding:8px;">
+            <table class="omr-res-tbl">
+              <thead><tr><th>Q.No</th><th>आपका गोला</th><th>सही उत्तर</th><th>अंक</th></tr></thead>
+              <tbody>
+                ${filtered.map(row => {
+                  const mLbl = row.marked === "MULTI" ? "डबल" : (row.marked || "खाली");
+                  const col = row.status === "CORRECT" ? "var(--green)" : (row.status === "E_SAFE" ? "var(--gold)" : "var(--red)");
+                  const mkStr = row.marks > 0 ? "+2.00" : (row.marks === 0 ? "0.00" : "-0.67");
+                  return `<tr>
+                    <td style="font-weight:800;">Q${row.qNo}</td>
+                    <td style="font-weight:800;color:${col};">${mLbl}</td>
+                    <td style="font-weight:800;color:var(--green);">${row.key}</td>
+                    <td style="font-weight:800;color:${col};">${mkStr}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>`;
+      } else if (omrState.mode === "PHOTO") {
+        if (omrState.photoStep === "UPLOAD" || !omrState.photoImg) {
+          bodyHtml = `
+            <div class="card-box" style="text-align:center;padding:22px 14px;">
+              <div style="font-size:42px;margin-bottom:8px;">📷</div>
+              <div style="font-size:15.5px;font-weight:900;margin-bottom:6px;">ऑफिशियल OMR कार्बन कॉपी स्कैन करें</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:14px;">
+                • सीधी रोशनी में OMR के 1 से 120 प्रश्न वाले हिस्से की साफ फोटो चुनें।<br/>
+                • फोटो केवल आपके फोन/ब्राउज़र में प्रोसेस होगी, सर्वर पर अपलोड नहीं होगी।
+              </div>
+              <button class="btn-primary" style="width:100%;padding:12px;font-size:14px;" onclick="triggerOmrPhotoPick()">📷 OMR फोटो चुनें / खींचें</button>
+            </div>`;
+        } else if (omrState.photoStep === "CORNERS") {
+          bodyHtml = `
+            <div class="card-box">
+              <div style="font-size:14px;font-weight:900;margin-bottom:4px;">स्टेप 1: चारों कोने (TL, TR, BR, BL) सेट करें</div>
+              <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">लाल गोलों को खींचकर OMR के <strong>1–120 प्रश्न ग्रिड</strong> के चारों कोनों पर बैठाएं (${sh.layout} लेआउट):</div>
+              <div class="omr-canvas-wrap"><canvas id="omr-corner-canvas"></canvas></div>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <button class="btn-outline" style="flex:1;" onclick="triggerOmrPhotoPick()">🔄 दूसरी फोटो</button>
+                <button class="btn-primary" style="flex:1.4;background:var(--green);" onclick="confirmOmrCornersAndScan()">🔍 सीधा करें व स्कैन करें</button>
+              </div>
+            </div>`;
+        } else {
+          bodyHtml = `
+            <div class="card-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <div style="font-size:14px;font-weight:900;">स्टेप 2: Live Grid चेक व एडजस्ट करें</div>
+                <button class="btn-outline" style="padding:4px 8px;font-size:11px;" onclick="setOmrPhotoStep('CORNERS')">← कोने बदलें</button>
+              </div>
+              <div id="omr-live-scan-stat" style="font-size:11.5px;color:var(--cyan);margin-bottom:8px;font-weight:700;"></div>
+              <div class="omr-canvas-wrap"><canvas id="omr-preview-canvas"></canvas></div>
+
+              <div style="font-size:11.5px;margin-top:8px;">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span style="width:118px;color:var(--muted);font-weight:700;">Q-No. मार्जिन: <b id="omr-lbl-cfgLeftPad">${omrState.cfgLeftPad}</b>%</span>
+                  <input type="range" min="10" max="35" value="${omrState.cfgLeftPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgLeftPad', this.value)" />
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span style="width:118px;color:var(--muted);font-weight:700;">कॉलम गैप: <b id="omr-lbl-cfgColGap">${omrState.cfgColGap}</b>%</span>
+                  <input type="range" min="0" max="15" value="${omrState.cfgColGap}" style="flex:1;" oninput="updateOmrScanCfg('cfgColGap', this.value)" />
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span style="width:118px;color:var(--muted);font-weight:700;">डार्कनेस सेंसर: <b id="omr-lbl-cfgSensitivity">${omrState.cfgSensitivity}</b></span>
+                  <input type="range" min="8" max="42" value="${omrState.cfgSensitivity}" style="flex:1;" oninput="updateOmrScanCfg('cfgSensitivity', this.value)" />
+                </div>
+              </div>
+
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button class="btn-sky" style="flex:1;" onclick="setOmrMode('MANUAL')">✏️ Quick Review / Edit</button>
+                <button class="btn-primary" style="flex:1;background:var(--green);" ${codeObj.status !== "READY" ? "disabled style='flex:1;opacity:0.55;'" : ""} onclick="calculateOmrNow()">📊 Result निकालें</button>
+              </div>
+            </div>`;
+        }
+      } else {
+        // MANUAL / QUICK REVIEW OMR GRID
+        const cols = sh.cols;
+        const rowsPerCol = sh.rowsPerCol;
+        if (omrState.activeCol >= cols) omrState.activeCol = 0;
+        const startQ = omrState.activeCol * rowsPerCol + 1;
+        const endQ = Math.min(sh.totalQuestions, (omrState.activeCol + 1) * rowsPerCol);
+        const colButtons = [];
+        for (let c = 0; c < cols; c++) {
+          const sQ = c * rowsPerCol + 1;
+          const eQ = Math.min(sh.totalQuestions, (c + 1) * rowsPerCol);
+          colButtons.push(`<div class="chip ${omrState.activeCol === c ? "active" : ""}" onclick="setOmrCol(${c})">Q ${sQ}–${eQ}</div>`);
+        }
+        let rowsHtml = "";
+        for (let qNo = startQ; qNo <= endQ; qNo++) {
+          const idx = qNo - 1;
+          const cur = omrState.answers[idx];
+          const isDoubt = omrState.doubtSet.has(idx);
+          rowsHtml += `
+            <div class="omr-q-row ${isDoubt ? "doubt" : ""}">
+              <div class="omr-q-num">${qNo}.${isDoubt ? "⚠️" : ""}</div>
+              <div class="omr-bubbles">
+                ${["A", "B", "C", "D", "E"].map(opt => {
+                  const isSel = cur === opt;
+                  const cls = cur === "MULTI" ? "sel-multi" : (isSel ? (opt === "E" ? "sel-e" : "sel") : "");
+                  return `<button type="button" class="omr-bbl ${cls}" onclick="toggleOmrBubble(${idx}, '${opt}')">${opt}</button>`;
+                }).join("")}
+              </div>
+            </div>`;
+        }
+        bodyHtml = `
+          <div class="card-box" style="padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <span style="color:var(--green);">A–D: ${filledCnt}</span>
+              <span style="color:var(--gold);">E: ${eCnt}</span>
+              <span style="color:${blankCnt > 12 ? "var(--red)" : "var(--muted)"};">खाली: ${blankCnt}${blankCnt > 12 ? " ⚠️" : ""}</span>
+              <span style="color:var(--red);">डबल: ${multiCnt}</span>
+              <button class="btn-outline" style="padding:3px 8px;font-size:10.5px;" onclick="resetOmrSheet()">🔄 Reset</button>
+            </div>
+            <div class="omr-col-pills">${colButtons.join("")}</div>
+            ${sh.layout === "25x5" && omrState.activeCol === 4 ? `<div style="font-size:11px;color:var(--sky);margin-bottom:6px;">ℹ️ 5वें कॉलम में 101–120 प्रश्न हैं (नीचे की 5 खाली जगह अपने-आप छोड़ी गई है)।</div>` : ""}
+            <div>${rowsHtml}</div>
+          </div>
+          <button class="btn-primary" style="width:100%;padding:13px;font-size:14.5px;background:var(--green);${codeObj.status !== "READY" ? "opacity:0.55;" : ""}" onclick="calculateOmrNow()">
+            ${codeObj.status === "READY" ? "📊 RSSB CET स्कोर चेक करें (+2 / -0.67 / 10% E-Rule)" : "⏳ Official Answer Key 3 दिसंबर को लाइव होगी"}
+          </button>`;
+      }
+
+      return `
+        <div class="test-topbar">
+          <button class="btn-outline" style="padding:6px 10px;" onclick="goScreen('HOME')">← Back</button>
+          <div style="flex:1;margin-left:10px;">
+            <div style="font-size:15px;font-weight:900;">🎯 RSSB CET 12th OMR Checker</div>
+            <div style="font-size:11px;color:var(--muted);">+2 सही • -1/3 गलत व खाली • >10% खाली = अयोग्य</div>
+          </div>
+        </div>
+
+        <div class="card-box" style="margin-bottom:12px;">
+          <label class="field-label">1. अपनी परीक्षा Shift चुनें (लॉक्ड Official Key)</label>
+          <select class="input" onchange="onOmrShiftChange(this.value)">
+            ${Object.entries(RSSB_OMR_CATALOG).map(([id, obj]) => `<option value="${id}" ${omrState.shiftId === id ? "selected" : ""}>${escHtml(obj.label)}</option>`).join("")}
+          </select>
+          <label class="field-label">2. Paper Code / Series चुनें</label>
+          <select class="input" style="margin-bottom:6px;" onchange="onOmrCodeChange(this.value)">
+            ${codeKeys.map(k => `<option value="${escHtml(k)}" ${omrState.paperCode === k ? "selected" : ""}>${escHtml(k)}</option>`).join("")}
+          </select>
+          <div style="font-size:11.5px;padding:7px 9px;border-radius:8px;background:${codeObj.status === "READY" ? "rgba(16,185,129,0.12)" : "rgba(245,158,11,0.14)"};color:${codeObj.status === "READY" ? "var(--green)" : "var(--gold)"};font-weight:700;">
+            ${escHtml(codeObj.releaseNote)}
+          </div>
+        </div>
+
+        <div class="omr-mode-tabs">
+          <button class="omr-tab-btn ${omrState.mode === "PHOTO" ? "active" : ""}" onclick="setOmrMode('PHOTO')">📷 Photo Scan</button>
+          <button class="omr-tab-btn ${omrState.mode === "MANUAL" ? "active" : ""}" onclick="setOmrMode('MANUAL')">✏️ Manual OMR</button>
+        </div>
+
+        ${bodyHtml}`;
+    }
+
+    window.onOmrShiftChange = (id) => {
+      omrState.shiftId = id;
+      const sh = getActiveOmrShift();
+      omrState.paperCode = Object.keys(sh.codes)[0];
+      omrState.activeCol = 0;
+      if (omrState.mode === "RESULT") omrState.mode = "MANUAL";
+      render();
+    };
+    window.onOmrCodeChange = (code) => {
+      omrState.paperCode = code;
+      if (omrState.mode === "RESULT") omrState.mode = "MANUAL";
+      render();
+    };
+    window.setOmrMode = (m) => { omrState.mode = m; render(); };
+    window.setOmrPhotoStep = (st) => { omrState.photoStep = st; render(); };
+    window.setOmrCol = (c) => { omrState.activeCol = c; render(); };
+    window.setOmrResFilter = (f) => { omrState.resFilter = f; render(); };
+    window.triggerOmrPhotoPick = () => {
+      const inp = document.getElementById("omr-photo-input");
+      if (inp) { inp.value = ""; inp.click(); }
+    };
+    window.onOmrPhotoPicked = (ev) => {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          omrState.photoImg = img;
+          omrState.photoStep = "CORNERS";
+          omrState.corners = [
+            { x: 0.08, y: 0.18 }, { x: 0.92, y: 0.18 },
+            { x: 0.92, y: 0.92 }, { x: 0.08, y: 0.92 }
+          ];
+          omrState.mode = "PHOTO";
+          render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    window.confirmOmrCornersAndScan = () => {
+      warpOmrToFlatCanvas();
+      omrState.photoStep = "PREVIEW";
+      render();
+    };
+    window.updateOmrScanCfg = (key, val) => {
+      omrState[key] = Number(val);
+      const lbl = document.getElementById("omr-lbl-" + key);
+      if (lbl) lbl.textContent = val;
+      scanWarpedOmrAndDrawOverlay();
+    };
+    window.toggleOmrBubble = (idx, opt) => {
+      omrState.answers[idx] = (omrState.answers[idx] === opt) ? null : opt;
+      omrState.doubtSet.delete(idx);
+      render();
+    };
+    window.resetOmrSheet = () => {
+      if (confirm("क्या आप सभी 120 प्रश्नों के भरे गोले साफ़ करना चाहते हैं?")) {
+        omrState.answers = Array(120).fill(null);
+        omrState.doubtSet.clear();
+        render();
+      }
+    };
+    window.calculateOmrNow = () => calculateRssbOmrResult();
+    window.printOmrScorecardPdf = () => {
+      const r = omrState.lastResult;
+      if (!r) return;
+      const sheet = document.getElementById("print-sheet");
+      const name = state.profile?.name || "Student";
+      sheet.innerHTML = `
+        <div class="print-header-box">
+          <h2>RSSB CET 12th Level — OMR Scorecard</h2>
+          <h3>Candidate: ${escHtml(name)} | ${escHtml(r.shiftLabel)} (${escHtml(r.paperCode)})</h3>
+          <p>${r.disqualified ? "⚠️ DISQUALIFIED (>10% Blank Rule Violated)" : "✅ 10% E-Option Rule Passed"} | Marking: +2 Correct, -2/3 Wrong & Blank, 0 for E</p>
+          <div class="print-score-row">
+            <span>Marks: ${r.obtained.toFixed(2)} / ${r.maxMarks} (${r.pct.toFixed(2)}%)</span>
+            <span>Correct: ${r.correct}</span>
+            <span>Wrong/Double: ${r.wrong + r.multi}</span>
+            <span>E Safe: ${r.eSafe}</span>
+            <span>Blank: ${r.blank}</span>
+          </div>
+        </div>
+        <div class="two-col-container">
+          ${r.rows.map(row => {
+            const mLbl = row.marked === "MULTI" ? "Double" : (row.marked || "Blank");
+            const col = row.status === "CORRECT" ? "#10b981" : (row.status === "E_SAFE" ? "#d97706" : "#ef4444");
+            const mk = row.marks > 0 ? "+2.00" : (row.marks === 0 ? "0.00" : "-0.67");
+            return `<div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 4px;border-bottom:1px solid #e2e8f0;">
+              <strong>Q${row.qNo}</strong>
+              <span style="color:${col};font-weight:bold;">Marked: ${mLbl}</span>
+              <span style="color:#10b981;">Key: ${row.key}</span>
+              <strong style="color:${col};">${mk}</strong>
+            </div>`;
+          }).join("")}
+        </div>`;
+      window.print();
+    };
+
     function render() {
       const root = document.getElementById("app");
       let html = "";
@@ -2606,12 +3509,17 @@
         case "SOLUTIONS": html = renderSolutions(); break;
         case "SETTINGS": html = renderSettings(); break;
         case "CUSTOM_BUILDER": html = renderCustomBuilder(); break;
+        case "OMR_CHECKER": html = renderOmrChecker(); break;
         case "TEST": html = renderTestScreen(); break;
         case "RESULT": html = renderResultScreen(); break;
       }
       root.innerHTML = html + renderModal();
       renderDesktopSidebar();
       if (state.modal === "PHOTO_CROP" && cropState.img) initCropCanvasInteraction();
+      if (state.screen === "OMR_CHECKER" && omrState.mode === "PHOTO") {
+        if (omrState.photoStep === "CORNERS") initOmrCornerCanvas();
+        else if (omrState.photoStep === "PREVIEW") scanWarpedOmrAndDrawOverlay();
+      }
     }
 
     // ==================== 8. ACTION HANDLERS ====================
