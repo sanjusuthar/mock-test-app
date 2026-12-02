@@ -2823,15 +2823,17 @@
       photoImg: null,
       photoStep: "UPLOAD", // "UPLOAD" | "CORNERS" | "PREVIEW"
       corners: [
-        { x: 0.08, y: 0.18 },
-        { x: 0.92, y: 0.18 },
-        { x: 0.92, y: 0.92 },
-        { x: 0.08, y: 0.92 }
+        { x: 0.15, y: 0.35 },
+        { x: 0.83, y: 0.35 },
+        { x: 0.84, y: 0.80 },
+        { x: 0.14, y: 0.80 }
       ],
       draggingCorner: -1,
-      cfgLeftPad: 22,
-      cfgColGap: 4,
-      cfgSensitivity: 18,
+      cfgTopPad: 3,       // % height of "Q.No. | ANSWER" header row at top
+      cfgLeftPad: 33,     // % width of Q.No. sub-column inside each column
+      cfgRightPad: 8,     // % right margin after bubble E
+      cfgColGap: 10,      // % white gutter between columns
+      cfgSensitivity: 13, // blue-carbon ink drop threshold
       warpedCanvas: null,
       lastResult: null
     };
@@ -2945,18 +2947,20 @@
       const colW = w / (cols + gapFrac * (cols - 1));
       const gapW = colW * gapFrac;
       const leftPadFrac = omrState.cfgLeftPad / 100;
-      const rowH = h / rows;
+      const rightPadFrac = (omrState.cfgRightPad || 8) / 100;
+      const gridTop = h * ((omrState.cfgTopPad || 3) / 100);
+      const rowH = (h - gridTop - h * 0.005) / rows;
       const items = [];
       let qNum = 1;
       for (let c = 0; c < cols; c++) {
         const colX = c * (colW + gapW);
         const bblStart = colX + colW * leftPadFrac;
-        const bblSpan = colW * (1 - leftPadFrac - 0.03);
+        const bblSpan = colW * Math.max(0.35, 1 - leftPadFrac - rightPadFrac);
         const stepX = bblSpan / 5;
-        const radius = Math.max(4, Math.min(stepX * 0.34, rowH * 0.34));
+        const radius = Math.max(4, Math.min(stepX * 0.38, rowH * 0.38));
         for (let r = 0; r < rows; r++) {
           if (qNum > 120) break;
-          const cy = (r + 0.5) * rowH;
+          const cy = gridTop + (r + 0.5) * rowH;
           const opts = [];
           for (let o = 0; o < 5; o++) {
             opts.push({ cx: bblStart + (o + 0.5) * stepX, cy, r: radius });
@@ -3060,7 +3064,7 @@
 
       for (const item of centers) {
         const lums = item.opts.map(b => {
-          let sum = 0, cnt = 0;
+          const vals = [];
           const rr = b.r * b.r;
           const x0 = Math.max(0, Math.floor(b.cx - b.r));
           const x1 = Math.min(w - 1, Math.ceil(b.cx + b.r));
@@ -3071,12 +3075,18 @@
               const dx = x - b.cx, dy = y - b.cy;
               if (dx * dx + dy * dy <= rr) {
                 const i = (y * w + x) * 4;
-                sum += 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
-                cnt++;
+                // Blue carbon ink strongly absorbs Red channel; 65% R + 35% G maximizes contrast on RSSB blue carbon copies
+                vals.push(0.65 * imgData[i] + 0.35 * imgData[i + 1]);
               }
             }
           }
-          return cnt > 0 ? sum / cnt : 255;
+          if (!vals.length) return 255;
+          vals.sort((a, b) => a - b);
+          // Average darkest 45% of pixels inside bubble so slightly shifted carbon marks still read accurately
+          const take = Math.max(1, Math.floor(vals.length * 0.45));
+          let sum = 0;
+          for (let k = 0; k < take; k++) sum += vals[k];
+          return sum / take;
         });
 
         const sorted = [...lums].sort((a, b) => b - a);
@@ -3409,8 +3419,12 @@
 
               <div style="font-size:11.5px;margin-top:8px;">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                  <span style="width:118px;color:var(--muted);font-weight:700;">ऊपर हेडर: <b id="omr-lbl-cfgTopPad">${omrState.cfgTopPad}</b>%</span>
+                  <input type="range" min="0" max="10" step="0.5" value="${omrState.cfgTopPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgTopPad', this.value)" />
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                   <span style="width:118px;color:var(--muted);font-weight:700;">Q-No. मार्जिन: <b id="omr-lbl-cfgLeftPad">${omrState.cfgLeftPad}</b>%</span>
-                  <input type="range" min="10" max="35" value="${omrState.cfgLeftPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgLeftPad', this.value)" />
+                  <input type="range" min="15" max="42" value="${omrState.cfgLeftPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgLeftPad', this.value)" />
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                   <span style="width:118px;color:var(--muted);font-weight:700;">कॉलम गैप: <b id="omr-lbl-cfgColGap">${omrState.cfgColGap}</b>%</span>
@@ -3569,8 +3583,8 @@
           omrState.photoImg = img;
           omrState.photoStep = "CORNERS";
           omrState.corners = [
-            { x: 0.08, y: 0.18 }, { x: 0.92, y: 0.18 },
-            { x: 0.92, y: 0.92 }, { x: 0.08, y: 0.92 }
+            { x: 0.15, y: 0.35 }, { x: 0.83, y: 0.35 },
+            { x: 0.84, y: 0.80 }, { x: 0.14, y: 0.80 }
           ];
           omrState.mode = "PHOTO";
           render();
