@@ -3521,7 +3521,10 @@
           <button class="omr-tab-btn ${omrState.mode === "MANUAL" ? "active" : ""}" onclick="setOmrMode('MANUAL')">✏️ Manual OMR</button>
         </div>
 
-        ${bodyHtml}`;
+        ${bodyHtml}
+        <div class="card-box" style="margin-top:12px;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);font-size:11.5px;line-height:1.55;color:var(--muted);">
+          <strong style="color:var(--gold);">⚠️ अस्वीकरण (Disclaimer):</strong> यह एक स्वतंत्र शैक्षिक टूल है और इसका RSSB या राजस्थान सरकार से कोई आधिकारिक संबंध नहीं है। यह स्कोरकार्ड केवल अनुमानित स्व-मूल्यांकन (Self-Evaluation) के लिए है। फोटो स्कैनिंग, उत्तर कुंजी, मार्किंग या प्रिंट PDF में किसी भी प्रकार की त्रुटि के लिए यह वेबसाइट ज़िम्मेदार नहीं होगी — अंतिम परिणाम के लिए केवल आधिकारिक RSSB वेबसाइट को ही मान्य मानें।
+        </div>`;
     }
 
     window.onOmrConsentToggle = (checked) => { omrState.consentChecked = Boolean(checked); render(); };
@@ -3701,8 +3704,8 @@
               <span><strong>10% E-Rule:</strong> <strong style="color:${r.disqualified ? "#dc2626" : "#059669"};">${r.disqualified ? "FAILED (>12 Blank)" : "PASSED (≤12 Blank)"}</strong></span>
             </div>
 
-            <div style="text-align:center;font-size:10.5px;color:#64748b;margin-top:14px;">
-              Generated on Online Mock Test Portal • यह स्कोरकार्ड ऑफिशियल RSSB CET 12th उत्तर कुंजी व 1/3 नेगेटिव मार्किंग नियम पर आधारित है।
+            <div style="margin-top:14px;padding:9px 12px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;font-size:10.5px;line-height:1.5;color:#78350f;">
+              <strong>⚠️ Disclaimer (अस्वीकरण):</strong> यह स्कोरकार्ड केवल छात्र के स्व-मूल्यांकन (Unofficial Self-Evaluation) के लिए है; इसका RSSB या राजस्थान सरकार से कोई आधिकारिक संबंध नहीं है। OMR स्कैनिंग, उत्तर कुंजी, अंक गणना या इस प्रिंट PDF में किसी भी प्रकार की त्रुटि के लिए यह वेबसाइट ज़िम्मेदार नहीं होगी। अंतिम व आधिकारिक परिणाम के लिए केवल RSSB की आधिकारिक वेबसाइट ही मान्य होगी।
             </div>
           </div>
         </div>`;
