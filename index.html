@@ -2835,8 +2835,46 @@
       cfgColGap: 10,      // % white gutter between columns
       cfgSensitivity: 13, // blue-carbon ink drop threshold
       warpedCanvas: null,
-      lastResult: null
+      lastResult: null,
+      savedAt: ""
     };
+
+    const LS_OMR_SAVED = "web_mock_omr_saved_v1";
+    function saveOmrToLocal(showMsg = false) {
+      try {
+        const hasAny = omrState.answers.some(a => a !== null);
+        const ts = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+        omrState.savedAt = hasAny ? ts : omrState.savedAt;
+        const payload = {
+          candidateName: omrState.candidateName,
+          rollNumber: omrState.rollNumber,
+          consentChecked: omrState.consentChecked,
+          shiftId: omrState.shiftId,
+          paperCode: omrState.paperCode,
+          detectedLayout: omrState.detectedLayout,
+          answers: omrState.answers,
+          savedAt: omrState.savedAt
+        };
+        localStorage.setItem(LS_OMR_SAVED, JSON.stringify(payload));
+        if (showMsg) showToast("💾 आपकी OMR सुरक्षित सेव हो गई! 3 Dec को सीधे Result निकल जाएगा।");
+      } catch {}
+    }
+    function loadOmrFromLocal() {
+      try {
+        const raw = localStorage.getItem(LS_OMR_SAVED);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.candidateName) omrState.candidateName = d.candidateName;
+        if (d.rollNumber) omrState.rollNumber = d.rollNumber;
+        if (typeof d.consentChecked === "boolean") omrState.consentChecked = d.consentChecked;
+        if (d.shiftId && RSSB_OMR_CATALOG[d.shiftId]) omrState.shiftId = d.shiftId;
+        if (d.paperCode) omrState.paperCode = d.paperCode;
+        if (d.detectedLayout) omrState.detectedLayout = d.detectedLayout;
+        if (Array.isArray(d.answers) && d.answers.length === 120) omrState.answers = d.answers;
+        if (d.savedAt) omrState.savedAt = d.savedAt;
+      } catch {}
+    }
+    loadOmrFromLocal();
 
     function getActiveOmrShift() {
       return RSSB_OMR_CATALOG[omrState.shiftId] || RSSB_OMR_CATALOG.dec1_s1;
@@ -3181,6 +3219,7 @@
 
       omrState.answers = newAns;
       omrState.doubtSet = doubts;
+      saveOmrToLocal(false);
 
       const statEl = document.getElementById("omr-live-scan-stat");
       if (statEl) {
@@ -3464,21 +3503,9 @@
               <div class="omr-canvas-wrap"><canvas id="omr-preview-canvas"></canvas></div>
 
               <div style="font-size:11.5px;margin-top:8px;">
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                  <span style="width:118px;color:var(--muted);font-weight:700;">ऊपर हेडर: <b id="omr-lbl-cfgTopPad">${omrState.cfgTopPad}</b>%</span>
-                  <input type="range" min="0" max="10" step="0.5" value="${omrState.cfgTopPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgTopPad', this.value)" />
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                  <span style="width:118px;color:var(--muted);font-weight:700;">Q-No. मार्जिन: <b id="omr-lbl-cfgLeftPad">${omrState.cfgLeftPad}</b>%</span>
-                  <input type="range" min="15" max="42" value="${omrState.cfgLeftPad}" style="flex:1;" oninput="updateOmrScanCfg('cfgLeftPad', this.value)" />
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                  <span style="width:118px;color:var(--muted);font-weight:700;">कॉलम गैप: <b id="omr-lbl-cfgColGap">${omrState.cfgColGap}</b>%</span>
-                  <input type="range" min="0" max="15" value="${omrState.cfgColGap}" style="flex:1;" oninput="updateOmrScanCfg('cfgColGap', this.value)" />
-                </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <span style="width:118px;color:var(--muted);font-weight:700;">डार्कनेस सेंसर: <b id="omr-lbl-cfgSensitivity">${omrState.cfgSensitivity}</b></span>
-                  <input type="range" min="8" max="42" value="${omrState.cfgSensitivity}" style="flex:1;" oninput="updateOmrScanCfg('cfgSensitivity', this.value)" />
+                  <span style="width:130px;color:var(--muted);font-weight:700;">हल्का/गहरा सेंसर: <b id="omr-lbl-cfgSensitivity">${omrState.cfgSensitivity}</b></span>
+                  <input type="range" min="8" max="38" value="${omrState.cfgSensitivity}" style="flex:1;" oninput="updateOmrScanCfg('cfgSensitivity', this.value)" />
                 </div>
               </div>
 
@@ -3487,9 +3514,10 @@
                 <div id="omr-detected-preview-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;max-height:240px;overflow-y:auto;padding:4px 2px;"></div>
               </div>
 
-              <div style="display:flex;gap:8px;margin-top:12px;">
+              <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
                 <button class="btn-sky" style="flex:1;" onclick="setOmrMode('MANUAL')">✏️ Manual Edit</button>
-                <button class="btn-primary" style="flex:1;background:var(--green);" ${codeObj.status !== "READY" ? "disabled style='flex:1;opacity:0.55;'" : ""} onclick="calculateOmrNow()">📊 Result निकालें</button>
+                <button class="btn-outline" style="flex:1;border-color:var(--gold);color:var(--gold);" onclick="saveOmrManually()">💾 Save OMR</button>
+                <button class="btn-primary" style="width:100%;background:var(--green);" ${codeObj.status !== "READY" ? "disabled style='width:100%;opacity:0.55;'" : ""} onclick="calculateOmrNow()">📊 Result निकालें</button>
               </div>
             </div>`;
         }
@@ -3551,10 +3579,10 @@
 
         <div class="card-box" style="margin-bottom:12px;">
           <label class="field-label">1. आपका पूरा नाम (Candidate Name)</label>
-          <input class="input" placeholder="उदा. संजय सुथार" value="${escHtml(omrState.candidateName).replace(/<br>/g, "")}" oninput="omrState.candidateName = this.value" />
+          <input class="input" placeholder="उदा. संजय सुथार" value="${escHtml(omrState.candidateName).replace(/<br>/g, "")}" oninput="omrState.candidateName = this.value; saveOmrToLocal(false)" />
 
           <label class="field-label">2. रोल नंबर (Roll Number)</label>
-          <input class="input" inputmode="numeric" placeholder="उदा. 1234567" value="${escHtml(omrState.rollNumber).replace(/<br>/g, "")}" oninput="omrState.rollNumber = this.value" />
+          <input class="input" inputmode="numeric" placeholder="उदा. 1234567" value="${escHtml(omrState.rollNumber).replace(/<br>/g, "")}" oninput="omrState.rollNumber = this.value; saveOmrToLocal(false)" />
 
           <label class="field-label">3. परीक्षा शिफ्ट चुनें (1, 2 व 3 दिसंबर — 6 Shifts)</label>
           <select class="input" onchange="onOmrShiftChange(this.value)">
@@ -3576,6 +3604,17 @@
           </label>
         </div>
 
+        ${(filledCnt + eCnt) > 0 && omrState.mode !== "RESULT" ? `
+          <div class="card-box" style="margin-bottom:12px;border-color:rgba(16,185,129,0.55);background:rgba(16,185,129,0.10);padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div style="font-size:12px;font-weight:800;color:var(--green);">
+                💾 आपकी OMR सेव है (${filledCnt + eCnt}/120 गोले${omrState.savedAt ? ` • ${omrState.savedAt}` : ""})
+              </div>
+              <button class="btn-primary" style="padding:5px 10px;font-size:11.5px;background:var(--green);${codeObj.status !== "READY" ? "opacity:0.55;" : ""}" onclick="calculateOmrNow()">📊 Direct Result</button>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">दोबारा OMR अपलोड करने की ज़रूरत नहीं — Answer Key आते ही सीधे ऊपर <strong>Direct Result</strong> दबाएं।</div>
+          </div>` : ""}
+
         <div class="omr-mode-tabs">
           <button class="omr-tab-btn ${omrState.mode === "PHOTO" ? "active" : ""}" onclick="setOmrMode('PHOTO')">📷 Photo Scan</button>
           <button class="omr-tab-btn ${omrState.mode === "MANUAL" ? "active" : ""}" onclick="setOmrMode('MANUAL')">✏️ Manual OMR</button>
@@ -3587,18 +3626,21 @@
         </div>`;
     }
 
-    window.onOmrConsentToggle = (checked) => { omrState.consentChecked = Boolean(checked); render(); };
+    window.onOmrConsentToggle = (checked) => { omrState.consentChecked = Boolean(checked); saveOmrToLocal(false); render(); };
+    window.saveOmrManually = () => { if (validateOmrDetails()) { saveOmrToLocal(true); render(); } };
     window.onOmrShiftChange = (id) => {
       omrState.shiftId = id;
       const sh = getActiveOmrShift();
       omrState.paperCode = Object.keys(sh.codes)[0];
       omrState.activeCol = 0;
       if (omrState.mode === "RESULT") omrState.mode = "MANUAL";
+      saveOmrToLocal(false);
       render();
     };
     window.onOmrCodeChange = (code) => {
       omrState.paperCode = code;
       if (omrState.mode === "RESULT") omrState.mode = "MANUAL";
+      saveOmrToLocal(false);
       render();
     };
     window.setOmrMode = (m) => { omrState.mode = m; render(); };
@@ -3659,12 +3701,15 @@
     window.toggleOmrBubble = (idx, opt) => {
       omrState.answers[idx] = (omrState.answers[idx] === opt) ? null : opt;
       omrState.doubtSet.delete(idx);
+      saveOmrToLocal(false);
       render();
     };
     window.resetOmrSheet = () => {
       if (confirm("क्या आप सभी 120 प्रश्नों के भरे गोले साफ़ करना चाहते हैं?")) {
         omrState.answers = Array(120).fill(null);
         omrState.doubtSet.clear();
+        omrState.savedAt = "";
+        try { localStorage.removeItem(LS_OMR_SAVED); } catch {}
         render();
       }
     };
