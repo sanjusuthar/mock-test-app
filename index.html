@@ -1694,6 +1694,7 @@
             timeMinutes: Number(obj.timeMinutes || 60),
             marksPerCorrect: Number(obj.marksPerCorrect || 2.0),
             paperName: String(obj.paperName || "").trim() || "Paper 1",
+            hidden: Boolean(obj.hidden),
             negativeMark: Number(obj.negativeMark || 0.0),
             questionCount: Number(obj.questionCount || 0),
             fileUrl: obj.fileUrl || (obj.source === "firebase" ? "firebase" : ""),
@@ -2012,7 +2013,7 @@
     function getExamSubjectsMap(examCode) {
       const map = {};
       state.onlineQuizzes
-        .filter(q => normalizeExamCode(q.examName) === normalizeExamCode(examCode))
+        .filter(q => !q.hidden && normalizeExamCode(q.examName) === normalizeExamCode(examCode))
         .forEach(q => {
           if (!map[q.subject]) map[q.subject] = [];
           map[q.subject].push(q);
@@ -2143,7 +2144,7 @@
     // ==================== 7. SCREEN RENDERERS ====================
     function renderProfileSetup() {
       const isLoggedIn = Boolean(state.profile && (state.auth?.uid || !isFirebaseConfigured()));
-      const p = state.profile || { name: "", email: "", districtOrCity: "Rajasthan", targetExam: "RPSC (Rajasthan Public Service Commission)", avatarEmoji: "🎓", studentId: "" };
+      const p = state.profile || { name: "", email: "", districtOrCity: "", targetExam: "", avatarEmoji: "🎓", studentId: "" };
       const avatars = ["🎓", "👨‍🎓", "👩‍🎓", "📚", "🏆", "🎯"];
       const exams = [
         "RPSC (Rajasthan Public Service Commission)",
@@ -2213,8 +2214,9 @@
             </select>
             <label class="field-label">शहर / जिला लिखें (City / District)</label>
             <input id="prof-city" class="input" value="${escHtml(p.districtOrCity === "Rajasthan" ? "" : (p.districtOrCity || "")).replace(/<br>/g, "")}" placeholder="${STATE_CITY_PLACEHOLDERS[p.state || "Rajasthan"] || "उदा. हनुमानगढ़ / जयपुर"}" />
-            <label class="field-label">अपनी मुख्य परीक्षा चुनें (Target Exam)</label>
+            <label class="field-label">अपनी मुख्य परीक्षा चुनें (Target Exam) <span style="color:var(--rose);">*</span></label>
             <select id="prof-exam" class="input">
+              <option value="" disabled ${!p.targetExam ? "selected" : ""}>-- अपना Exam चुनें (अनिवार्य) --</option>
               ${exams.map(e => `<option value="${e}" ${p.targetExam === e ? "selected" : ""}>${e}</option>`).join("")}
             </select>
             <button class="btn-primary" style="width:100%;margin-top:18px;padding:13px;font-size:15px;" ${state.authBusy ? "disabled" : ""} onclick="saveProfileForm()">
@@ -2225,6 +2227,7 @@
     }
 
     function renderHome() {
+      if (state.profile?.targetExam) state.selectedExam = normalizeExamCode(state.profile.targetExam);
       const latestPerQuiz = Object.values(state.attemptsMap).map(arr => arr[arr.length - 1]).filter(Boolean);
       const completedCount = latestPerQuiz.length;
       const totalTests = state.onlineQuizzes.length;
@@ -2259,15 +2262,19 @@
         </div>
 
         <div class="sec-head">
-          <div class="sec-title"><span class="sec-bar"></span>Popular Exams</div>
+          <div class="sec-title"><span class="sec-bar"></span>Your Target Exam</div>
           <div class="sec-link" onclick="fetchOnlineQuizzes()">${state.isLoadingOnline ? "Syncing..." : "Refresh ➔"}</div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(5,minmax(84px,1fr));gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;">
-          <div class="exam-card" style="border-color:var(--rose)" onclick="pickExam('RPSC')"><div class="exam-emblem">🏛️</div><div class="exam-code">RPSC</div><div class="exam-sub">Rajasthan Public Service Commission</div></div>
-          <div class="exam-card" style="border-color:var(--sky)" onclick="pickExam('RSSB')"><div class="exam-emblem">🏢</div><div class="exam-code">RSSB</div><div class="exam-sub">Rajasthan Staff Selection Board</div></div>
-          <div class="exam-card" style="border-color:var(--purple)" onclick="pickExam('CTET')"><div class="exam-emblem">📘</div><div class="exam-code">CTET</div><div class="exam-sub">Central Teacher Eligibility Test</div></div>
-          <div class="exam-card" style="border-color:var(--gold)" onclick="pickExam('HTET')"><div class="exam-emblem">📗</div><div class="exam-code">HTET</div><div class="exam-sub">Haryana Teacher Eligibility Test</div></div>
-          <div class="exam-card" style="border-color:var(--green)" onclick="pickExam('UGC NET')"><div class="exam-emblem">☸️</div><div class="exam-code">UGC NET</div><div class="exam-sub">National Eligibility Test</div></div>
+        <div class="card-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;border-color:rgba(14,165,233,0.45);background:linear-gradient(135deg,rgba(14,165,233,0.12),rgba(225,29,72,0.08));">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div style="width:44px;height:44px;border-radius:12px;background:rgba(14,165,233,0.2);border:1.5px solid var(--sky);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">🎯</div>
+            <div style="min-width:0;">
+              <div style="font-size:10.5px;color:var(--cyan);font-weight:800;text-transform:uppercase;letter-spacing:0.5px;">Active Exam Goal</div>
+              <div style="font-size:16px;font-weight:900;">${escHtml(state.selectedExam)}</div>
+              <div style="font-size:11px;color:var(--muted);">सिर्फ ${escHtml(state.selectedExam)} के Courses और टेस्ट दिख रहे हैं</div>
+            </div>
+          </div>
+          <button class="btn-outline" style="padding:7px 11px;font-size:11.5px;border-color:var(--cyan);color:var(--cyan);flex-shrink:0;" onclick="goScreen('PROFILE_SETUP')">⚙️ बदलें</button>
         </div>
 
         <div class="grid-2">
@@ -2320,7 +2327,7 @@
     }
 
     function renderMyTests() {
-      const boards = ["RPSC", "RSSB", "CTET", "HTET", "UGC NET"];
+      if (state.profile?.targetExam) state.selectedExam = normalizeExamCode(state.profile.targetExam);
       const subMap = getExamSubjectsMap(state.selectedExam);
       const examTitles = Object.keys(subMap);
       const shownExams = (state.subjectFilterChip === "ALL" || !subMap[state.subjectFilterChip])
@@ -2330,14 +2337,12 @@
 
       return `
         ${headerHtml()}
-        <div class="card-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div class="card-box" style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:rgba(14,165,233,0.4);">
           <div>
-            <div style="font-size:10.5px;color:var(--muted);font-weight:700;">Selected Board</div>
-            <div style="font-size:18px;font-weight:900;">${state.selectedExam}</div>
+            <div style="font-size:10.5px;color:var(--cyan);font-weight:800;">🎯 YOUR TARGET EXAM</div>
+            <div style="font-size:18px;font-weight:900;">${escHtml(state.selectedExam)}</div>
           </div>
-          <select class="input" style="width:auto;padding:7px 12px;font-weight:800;border-color:var(--cyan);" onchange="pickExam(this.value)">
-            ${boards.map(e => `<option value="${e}" ${state.selectedExam === e ? "selected" : ""}>⇄ ${e}</option>`).join("")}
-          </select>
+          <button class="btn-outline" style="padding:7px 12px;font-size:12px;font-weight:800;border-color:var(--cyan);color:var(--cyan);" onclick="goScreen('PROFILE_SETUP')">⚙️ Profile से Exam बदलें</button>
         </div>
 
         <div class="hero-banner" style="padding:14px;display:flex;align-items:center;justify-content:space-between;">
@@ -2395,39 +2400,75 @@
     }
 
     function renderSubjectTests() {
+      if (state.profile?.targetExam) state.selectedExam = normalizeExamCode(state.profile.targetExam);
       const board = state.selectedExam;
       const examTitle = state.selectedSubject;
       const isUnlocked = getExamUnlockStatus(board, examTitle) === "UNLOCKED";
+      const allExamTests = getExamSubjectsMap(board)[examTitle] || [];
       const papersMap = getPapersMapForExam(board, examTitle);
       const paperNames = Object.keys(papersMap);
-      const activePaper = (state.selectedPaper !== "ALL" && papersMap[state.selectedPaper]) ? state.selectedPaper : "ALL";
-      const list = activePaper === "ALL"
-        ? (getExamSubjectsMap(board)[examTitle] || [])
-        : (papersMap[activePaper] || []);
+      const activePaper = (state.selectedPaper && state.selectedPaper !== "FOLDERS" && (state.selectedPaper === "ALL" || papersMap[state.selectedPaper]))
+        ? state.selectedPaper
+        : "FOLDERS";
+      const list = activePaper === "ALL" ? allExamTests : (papersMap[activePaper] || []);
       const ePrice = getExamPrice(board, examTitle);
       const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
       return `
         <div class="test-topbar">
-          <button class="btn-outline" style="padding:6px 10px;" onclick="goScreen('MY_TESTS')">← Back</button>
-          <div style="flex:1;margin-left:10px;">
-            <div style="font-size:15px;font-weight:900;">${escHtml(examTitle)}</div>
-            <div style="font-size:11px;color:var(--muted);">${escHtml(board)} ➔ ${paperNames.length} Paper${paperNames.length > 1 ? "s" : ""} • ${list.length} Tests</div>
+          <button class="btn-outline" style="padding:6px 10px;" onclick="${activePaper !== "FOLDERS" && isUnlocked ? "setSelectedPaper('FOLDERS')" : "goScreen('MY_TESTS')"}">← ${activePaper !== "FOLDERS" && isUnlocked ? "Papers" : "Back"}</button>
+          <div style="flex:1;margin-left:10px;min-width:0;">
+            <div style="font-size:10.5px;color:var(--cyan);font-weight:800;">${escHtml(board)} ➔ ${escHtml(examTitle)}${activePaper !== "FOLDERS" ? " ➔ " + escHtml(activePaper === "ALL" ? "All Tests" : activePaper) : ""}</div>
+            <div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${activePaper === "FOLDERS" ? escHtml(examTitle) : (activePaper === "ALL" ? "📚 All Tests" : "📄 " + escHtml(activePaper))}</div>
           </div>
           <span class="pill-rose" style="background:${isUnlocked ? "var(--green)" : "var(--gold)"};color:${isUnlocked ? "#fff" : "#09090B"};margin:0;flex-shrink:0;">${isUnlocked ? "🔓 Unlocked" : (ePrice === 0 ? "🔒 ₹0" : "🔒 ₹" + ePrice)}</span>
         </div>
 
         ${!isUnlocked ? `
-          <div class="card-box" style="text-align:center;border-color:rgba(245,158,11,0.45);padding:18px;">
-            <div style="font-size:28px;">🔒</div>
-            <div style="font-size:15px;font-weight:900;margin-top:6px;">यह Exam अभी Locked है</div>
-            <div style="font-size:12px;color:var(--muted);margin:6px 0 12px;">इस पूरे Exam के सभी Papers (${escHtml(paperNames.join(", "))}) और ${list.length} Tests खोलने के लिए नीचे क्लिक करें।</div>
-            <button class="btn-gold" style="padding:10px 18px;font-size:13.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Purchase (₹0) • Unlock Full Exam" : "💳 Buy Full Exam • ₹" + ePrice}</button>
+          <div class="card-box" style="text-align:center;border-color:rgba(245,158,11,0.45);padding:20px;">
+            <div style="font-size:34px;">🔒</div>
+            <div style="font-size:16px;font-weight:900;margin-top:6px;">यह Course / Exam अभी Locked है</div>
+            <div style="font-size:12px;color:var(--muted);margin:6px 0 14px;line-height:1.5;">
+              इस पूरे Exam के सभी <strong>${paperNames.length} Paper Folders</strong> (${escHtml(paperNames.join(", "))}) और <strong>${allExamTests.length} Tests</strong> खोलने के लिए नीचे क्लिक करें।
+            </div>
+            <button class="btn-gold" style="padding:11px 20px;font-size:13.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Purchase (₹0) • Unlock Full Course" : "💳 Buy Full Course • ₹" + ePrice}</button>
+          </div>
+        ` : activePaper === "FOLDERS" ? `
+          <div class="sec-head" style="margin-top:4px;">
+            <div class="sec-title"><span class="sec-bar" style="background:var(--cyan)"></span>📂 Paper Folders (${paperNames.length})</div>
+            <div class="sec-link" onclick="setSelectedPaper('ALL')">📚 All ${allExamTests.length} Tests ➔</div>
+          </div>
+          <div class="cards-grid-2">
+            ${paperNames.map((pn, pIdx) => {
+              const pList = papersMap[pn] || [];
+              const pDone = pList.filter(q => state.attemptsMap[q.id]).length;
+              const pPct = pList.length ? Math.round((pDone / pList.length) * 100) : 0;
+              const pQs = pList.reduce((s, q) => s + q.questionCount, 0);
+              const escPn = pn.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+              return `
+                <div class="card-box" style="cursor:pointer;border-color:rgba(14,165,233,0.35);" onclick="setSelectedPaper('${escPn}')">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:46px;height:46px;border-radius:13px;background:rgba(14,165,233,0.16);border:1.5px solid var(--sky);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📁</div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="font-size:15px;font-weight:900;">${escHtml(pn)}</div>
+                      <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${pList.length} Tests • ${pQs} Questions • ${pDone} पूर्ण</div>
+                      <div style="height:5px;border-radius:4px;background:rgba(148,163,184,0.2);margin-top:7px;overflow:hidden;">
+                        <div style="height:100%;width:${pPct}%;background:var(--green);border-radius:4px;"></div>
+                      </div>
+                    </div>
+                    <span class="btn-primary" style="padding:7px 11px;font-size:11.5px;flex-shrink:0;">खोलें ➔</span>
+                  </div>
+                </div>`;
+            }).join("")}
           </div>
         ` : `
           <div class="chip-row" style="margin-bottom:12px;">
-            <div class="chip ${activePaper === "ALL" ? "active" : ""}" onclick="setSelectedPaper('ALL')">📚 All Papers (${(getExamSubjectsMap(board)[examTitle] || []).length})</div>
-            ${paperNames.map(pn => `<div class="chip ${activePaper === pn ? "active" : ""}" onclick="setSelectedPaper('${pn.replace(/'/g, "\\'")}')">📄 ${escHtml(pn)} (${papersMap[pn].length})</div>`).join("")}
+            <div class="chip" onclick="setSelectedPaper('FOLDERS')">📂 सभी Folders</div>
+            <div class="chip ${activePaper === "ALL" ? "active" : ""}" onclick="setSelectedPaper('ALL')">📚 All (${allExamTests.length})</div>
+            ${paperNames.map(pn => {
+              const escPn = pn.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+              return `<div class="chip ${activePaper === pn ? "active" : ""}" onclick="setSelectedPaper('${escPn}')">📄 ${escHtml(pn)} (${papersMap[pn].length})</div>`;
+            }).join("")}
           </div>
           <div class="cards-grid-2">${list.map((q, idx) => {
             const atts = state.attemptsMap[q.id] || [];
@@ -2466,7 +2507,7 @@
         </div>
         <div class="chip-row">
           <div class="chip ${state.solutionsTab === "SUBMISSIONS" ? "active" : ""}" onclick="setSolutionsTab('SUBMISSIONS')">✔ My Submissions (${allAtts.length})</div>
-          <div class="chip ${state.solutionsTab === "ALL" ? "active" : ""}" onclick="setSolutionsTab('ALL')">🕒 All Tests (${state.onlineQuizzes.length})</div>
+          <div class="chip ${state.solutionsTab === "ALL" ? "active" : ""}" onclick="setSolutionsTab('ALL')">🕒 ${escHtml(state.selectedExam)} Tests (${state.onlineQuizzes.filter(q => !q.hidden && normalizeExamCode(q.examName) === normalizeExamCode(state.selectedExam)).length})</div>
         </div>
         ${state.solutionsTab === "SUBMISSIONS" ? (
           allAtts.length === 0
@@ -4056,7 +4097,7 @@
 
     // ==================== 8. ACTION HANDLERS ====================
     window.selectAvatar = (emoji) => {
-      if (!state.profile) state.profile = { name: "", districtOrCity: "Rajasthan", targetExam: "RPSC (Rajasthan Public Service Commission)", avatarEmoji: emoji };
+      if (!state.profile) state.profile = { name: "", districtOrCity: "", targetExam: "", avatarEmoji: emoji };
       else state.profile.avatarEmoji = emoji;
       render();
     };
@@ -4157,6 +4198,7 @@
       const exam = document.getElementById("prof-exam").value;
       if (!name) { alert("कृपया अपना नाम लिखें!"); return; }
       if (!city) { alert("कृपया अपना शहर / जिला (City / District) लिखें!"); return; }
+      if (!exam) { alert("कृपया अपनी मुख्य परीक्षा (Target Exam) चुनें!"); return; }
       const avatar = state.profile?.avatarEmoji || "🎓";
 
       if (isFirebaseConfigured() && !state.auth?.uid) {
@@ -4230,7 +4272,7 @@
         return;
       }
       state.selectedSubject = examTitle;
-      state.selectedPaper = "ALL";
+      state.selectedPaper = "FOLDERS";
       goScreen("SUBJECT_TESTS");
     };
     window.setSelectedPaper = (pName) => {
@@ -4282,7 +4324,7 @@
       state.purchaseExamTarget = null;
       state.selectedExam = board;
       state.selectedSubject = examTitle;
-      state.selectedPaper = "ALL";
+      state.selectedPaper = "FOLDERS";
       showToast("🔓 पूरा Exam (" + examTitle + ") FREE (₹0) में Unlock हो गया!");
       goScreen("SUBJECT_TESTS");
     };
