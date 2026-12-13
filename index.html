@@ -2082,7 +2082,7 @@
             <div class="side-link ${isTests ? "active" : ""}" onclick="goScreen('MY_TESTS')"><span>📊</span><span>My Tests</span></div>
             <div class="side-link ${isSol ? "active" : ""}" onclick="goScreen('SOLUTIONS')"><span>📄</span><span>Solutions & PDF</span></div>
             <div class="side-link ${isCustom ? "active" : ""}" onclick="goScreen('CUSTOM_BUILDER')"><span>📝</span><span>Custom Test</span></div>
-            <div class="side-link ${scr === "OMR_CHECKER" ? "active" : ""}" onclick="goScreen('OMR_CHECKER')"><span>🎯</span><span>OMR Checker</span></div>
+            <a class="side-link" href="https://sanjusuthar.github.io/OMR-Check/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;"><span>🎯</span><span>OMR Checker ↗</span></a>
             <div class="side-link ${isSet ? "active" : ""}" onclick="goScreen('SETTINGS')"><span>⚙️</span><span>Settings</span></div>
           </div>
         </div>
@@ -2252,7 +2252,7 @@
           <div class="quick-tile" onclick="goScreen('SOLUTIONS')"><div class="quick-icon" style="background:rgba(245,158,11,0.35)">🏆</div><div class="quick-label">Results</div></div>
         </div>
 
-        <div class="omr-promo-card" onclick="goScreen('OMR_CHECKER')">
+        <div class="omr-promo-card" onclick="window.open('https://sanjusuthar.github.io/OMR-Check/', '_blank', 'noopener,noreferrer')">
           <div style="flex:1;min-width:0;">
             <span class="omr-promo-badge">NEW • RSSB CET 12th</span>
             <div style="font-size:14.5px;font-weight:900;">🎯 Official OMR Sheet Checker</div>
