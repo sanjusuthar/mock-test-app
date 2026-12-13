@@ -680,7 +680,7 @@
       line-height: 1.45;
       white-space: pre-line;
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -1258,6 +1258,7 @@
       attemptsMap: loadJson(LS_ATTEMPTS, {}),
       unlockedExamsMap: loadJson(LS_UNLOCKED, {}),
       examPricesMap: {},
+      examDescriptionsMap: {},
       selectedPaper: "ALL",
       paymentConfig: { upiId: "", payeeName: "Mock Test Portal", supportContact: "" },
       purchaseExamTarget: null,
@@ -1503,6 +1504,13 @@
           }
         } catch {}
         try {
+          const descRes = await fetch(`${cleanDbUrl()}/app_config/exam_descriptions.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
+          if (descRes.ok) {
+            const descData = await descRes.json();
+            if (descData && typeof descData === "object") state.examDescriptionsMap = descData;
+          }
+        } catch {}
+        try {
           const payRes = await fetch(`${cleanDbUrl()}/app_config/payment.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
           if (payRes.ok) {
             const payData = await payRes.json();
@@ -1693,7 +1701,7 @@
             subject: rawSubject || "General Tests",
             timeMinutes: Number(obj.timeMinutes || 60),
             marksPerCorrect: Number(obj.marksPerCorrect || 2.0),
-            paperName: String(obj.paperName || "").trim() || "Paper 1",
+            paperName: String(obj.paperName || "").trim(),
             hidden: Boolean(obj.hidden),
             negativeMark: Number(obj.negativeMark || 0.0),
             questionCount: Number(obj.questionCount || 0),
@@ -2001,6 +2009,12 @@
       return Math.max(0, Math.round(Number(v || 0)));
     }
 
+    function getExamDescription(boardCode, examTitle) {
+      const key = makeExamKey(boardCode, examTitle);
+      const v = state.examDescriptionsMap ? state.examDescriptionsMap[key] : "";
+      return String(v || "").trim();
+    }
+
     function getExamUnlockRecord(boardCode, examTitle) {
       return state.unlockedExamsMap[makeExamKey(boardCode, examTitle)] || null;
     }
@@ -2022,17 +2036,19 @@
     }
 
     function splitFolderPath(raw) {
-      const parts = String(raw || "Paper 1").split("/").map(s => s.trim()).filter(Boolean);
-      return parts.length ? parts : ["Paper 1"];
+      return String(raw || "").split("/").map(s => s.trim()).filter(Boolean);
     }
 
     function getPapersMapForExam(boardCode, examTitle) {
       const list = getExamSubjectsMap(boardCode)[examTitle] || [];
       const pMap = {};
       list.forEach(q => {
-        const topFolder = splitFolderPath(q.paperName)[0];
-        if (!pMap[topFolder]) pMap[topFolder] = [];
-        pMap[topFolder].push(q);
+        const segs = splitFolderPath(q.paperName);
+        if (segs.length > 0) {
+          const topFolder = segs[0];
+          if (!pMap[topFolder]) pMap[topFolder] = [];
+          pMap[topFolder].push(q);
+        }
       });
       return pMap;
     }
@@ -2310,22 +2326,25 @@
             const done = list.filter(q => state.attemptsMap[q.id]).length;
             const papersCount = Object.keys(getPapersMapForExam(state.selectedExam, examTitle)).length;
             const ePrice = getExamPrice(state.selectedExam, examTitle);
+            const eDesc = getExamDescription(state.selectedExam, examTitle);
+            const eKey = makeExamKey(state.selectedExam, examTitle);
             const eStatus = getExamUnlockStatus(state.selectedExam, examTitle);
             const isUnlocked = eStatus === "UNLOCKED";
             const isPending = eStatus === "PENDING";
             const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
             return `
-              <div class="card-box folder-row" onclick="${isUnlocked ? `openSubject('${escTitle}')` : `openExamPurchaseModal('${state.selectedExam}', '${escTitle}')`}">
+              <div class="card-box folder-row" style="align-items:flex-start;" onclick="openSubject('${escTitle}')">
                 <div class="folder-icon">${isUnlocked ? "📂" : "🔒"}</div>
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:15px;font-weight:800;">${escHtml(examTitle)}</div>
-                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">${papersCount} Paper${papersCount > 1 ? "s" : ""} • ${list.length} टेस्ट • ${done} पूर्ण</div>
+                  ${eDesc ? renderTestDescHtml(eDesc, "home_ex_" + eKey) : ""}
+                  <div style="font-size:11px;color:var(--muted);margin-top:3px;">${papersCount > 0 ? papersCount + " Folder" + (papersCount > 1 ? "s" : "") + " • " : ""}${list.length} टेस्ट • ${done} पूर्ण</div>
                 </div>
                 ${isUnlocked
-                  ? `<span class="btn-primary" style="padding:6px 12px;font-size:11px;background:var(--green);">🔓 खोलें ➔</span>`
+                  ? `<span class="btn-primary" style="padding:6px 12px;font-size:11px;background:var(--green);flex-shrink:0;">🔓 खोलें ➔</span>`
                   : isPending
-                    ? `<span class="pill-rose" style="background:var(--gold);color:#09090B;margin:0;padding:6px 10px;font-size:10.5px;">⏳ Pending</span>`
-                    : `<span class="btn-gold" style="padding:6px 11px;font-size:11px;">${ePrice === 0 ? "🛒 Free ₹0" : "💳 ₹" + ePrice}</span>`}
+                    ? `<span class="pill-rose" style="background:var(--gold);color:#09090B;margin:0;padding:6px 10px;font-size:10.5px;flex-shrink:0;">⏳ Pending</span>`
+                    : `<span class="btn-gold" style="padding:6px 11px;font-size:11px;flex-shrink:0;" onclick="event.stopPropagation();openExamPurchaseModal('${state.selectedExam}', '${escTitle}')">${ePrice === 0 ? "🛒 Free ₹0" : "💳 ₹" + ePrice}</span>`}
               </div>`;
           }).join("") + `</div>`}
         ${bottomNavHtml(0)}`;
@@ -2374,6 +2393,8 @@
             const totalQs = list.reduce((s, q) => s + q.questionCount, 0);
             const paperNames = Object.keys(getPapersMapForExam(state.selectedExam, examTitle));
             const ePrice = getExamPrice(state.selectedExam, examTitle);
+            const eDesc = getExamDescription(state.selectedExam, examTitle);
+            const eKey = makeExamKey(state.selectedExam, examTitle);
             const eRec = getExamUnlockRecord(state.selectedExam, examTitle);
             const eStatus = getExamUnlockStatus(state.selectedExam, examTitle);
             const isUnlocked = eStatus === "UNLOCKED";
@@ -2381,22 +2402,25 @@
             const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
             return `
               <div class="card-box" style="${!isUnlocked ? "border-color:rgba(245,158,11,0.38);" : ""}">
-                <div style="display:flex;align-items:center;gap:10px;">
-                  <div class="ring-wrap" style="background:conic-gradient(${isUnlocked ? "var(--green)" : "var(--gold)"} ${Math.max(pct, 5) * 3.6}deg, #1E293B 0deg);"><div style="width:42px;height:42px;border-radius:50%;background:#0B1636;display:flex;align-items:center;justify-content:center;font-size:${isUnlocked ? "12px" : "16px"};">${isUnlocked ? pct + "%" : "🔒"}</div></div>
-                  <div style="flex:1;min-width:0;" onclick="${isUnlocked ? `openSubject('${escTitle}')` : `openExamPurchaseModal('${state.selectedExam}', '${escTitle}')`}">
+                <div style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;" onclick="openSubject('${escTitle}')">
+                  <div class="ring-wrap" style="background:conic-gradient(${isUnlocked ? "var(--green)" : "var(--gold)"} ${Math.max(pct, 5) * 3.6}deg, #1E293B 0deg);flex-shrink:0;"><div style="width:42px;height:42px;border-radius:50%;background:#0B1636;display:flex;align-items:center;justify-content:center;font-size:${isUnlocked ? "12px" : "16px"};">${isUnlocked ? pct + "%" : "🔒"}</div></div>
+                  <div style="flex:1;min-width:0;">
                     <div style="font-size:15px;font-weight:800;">${escHtml(examTitle)}</div>
-                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">${paperNames.length} Papers (${escHtml(paperNames.slice(0, 2).join(", "))}${paperNames.length > 2 ? "..." : ""})</div>
-                    <div style="font-size:11px;color:var(--muted);">${list.length} Tests • ${totalQs} Qs • <strong style="color:${ePrice === 0 ? "var(--green)" : "var(--gold)"};">${ePrice === 0 ? "FREE (₹0)" : "₹" + ePrice}</strong></div>
+                    ${eDesc ? renderTestDescHtml(eDesc, "my_ex_" + eKey) : ""}
+                    ${paperNames.length > 0 ? `<div style="font-size:11px;color:var(--muted);margin-top:3px;">${paperNames.length} Folders (${escHtml(paperNames.slice(0, 2).join(", "))}${paperNames.length > 2 ? "..." : ""})</div>` : ""}
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">${list.length} Tests • ${totalQs} Qs • <strong style="color:${ePrice === 0 ? "var(--green)" : "var(--gold)"};">${ePrice === 0 ? "FREE (₹0)" : "₹" + ePrice}</strong></div>
                   </div>
                 </div>
                 ${isPending ? `<div style="margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(245,158,11,0.14);font-size:11px;color:var(--gold);">⏳ Payment (UTR: ${escHtml(eRec?.utr || "-")}) Admin Approval के लिए लंबित है।</div>` : ""}
                 <div style="display:flex;gap:8px;margin-top:10px;">
                   ${isUnlocked ? `
-                    <button class="btn-primary" style="flex:1;background:var(--green);" onclick="openSubject('${escTitle}')">📂 Open Papers & Tests ➔</button>
+                    <button class="btn-primary" style="flex:1;background:var(--green);" onclick="openSubject('${escTitle}')">📂 Open Folders & Tests ➔</button>
                   ` : isPending ? `
-                    <button class="btn-outline" style="flex:1;" onclick="fbPullUserData().then(()=>showToast('Status रिफ्रेश हो गया!'))">🔄 Refresh Approval Status</button>
+                    <button class="btn-outline" style="flex:1;" onclick="openSubject('${escTitle}')">👁️ View Tests (${list.length})</button>
+                    <button class="btn-outline" style="flex:1;border-color:var(--gold);color:var(--gold);" onclick="fbPullUserData().then(()=>showToast('Status रिफ्रेश हो गया!'))">🔄 Refresh</button>
                   ` : `
-                    <button class="btn-gold" style="flex:1;padding:9px 12px;font-size:12.5px;" onclick="openExamPurchaseModal('${state.selectedExam}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Purchase (₹0) • Unlock Full Exam" : "💳 Buy Full Exam • ₹" + ePrice}</button>
+                    <button class="btn-outline" style="flex:1;" onclick="openSubject('${escTitle}')">👁️ View Tests (${list.length})</button>
+                    <button class="btn-gold" style="flex:1.2;padding:9px 10px;font-size:12px;" onclick="openExamPurchaseModal('${state.selectedExam}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Unlock (₹0)" : "💳 Buy • ₹" + ePrice}</button>
                   `}
                 </div>
               </div>`;
@@ -2408,9 +2432,14 @@
       if (state.profile?.targetExam) state.selectedExam = normalizeExamCode(state.profile.targetExam);
       const board = state.selectedExam;
       const examTitle = state.selectedSubject;
-      const isUnlocked = getExamUnlockStatus(board, examTitle) === "UNLOCKED";
+      const eStatus = getExamUnlockStatus(board, examTitle);
+      const isUnlocked = eStatus === "UNLOCKED";
+      const isPending = eStatus === "PENDING";
+      const eRec = getExamUnlockRecord(board, examTitle);
       const allExamTests = getExamSubjectsMap(board)[examTitle] || [];
       const ePrice = getExamPrice(board, examTitle);
+      const eDesc = getExamDescription(board, examTitle);
+      const eKey = makeExamKey(board, examTitle);
       const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
       // Unlimited nested path: "" or "FOLDERS" = exam root, "ALL" = flat all tests, or "Paper 2/Sociology/Unit 1"
@@ -2446,7 +2475,7 @@
           <div class="card-box">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
               <div>
-                <div style="font-size:10.5px;color:var(--cyan);font-weight:800;margin-bottom:2px;">📄 ${escHtml(splitFolderPath(q.paperName).join(" › "))}</div>
+                ${splitFolderPath(q.paperName).length ? `<div style="font-size:10.5px;color:var(--cyan);font-weight:800;margin-bottom:2px;">📂 ${escHtml(splitFolderPath(q.paperName).join(" › "))}</div>` : ""}
                 <div style="font-size:14.5px;font-weight:800;">${idx + 1}. ${escHtml(q.title)}</div>
                 ${renderTestDescHtml(q.subtitle, "sub_" + q.id)}
                 <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${q.questionCount} Questions • ${q.timeMinutes} Min • +${q.marksPerCorrect}/-${q.negativeMark}</div>
@@ -2459,31 +2488,44 @@
               </div>` : ""}
             <div style="display:flex;gap:8px;margin-top:10px;">
               ${latest ? `<button class="btn-sky" style="flex:1;" onclick="openSavedByQuizId('${q.id}', ${atts.length - 1})">📊 Result</button>` : ""}
-              <button class="btn-primary" style="flex:1;" onclick="launchById('${q.id}')">${latest ? "🔄 Re-Test" : "▶ Start Test"}</button>
+              ${isUnlocked
+                ? `<button class="btn-primary" style="flex:1;" onclick="launchById('${q.id}')">${latest ? "🔄 Re-Test" : "▶ Start Test"}</button>`
+                : `<button class="btn-gold" style="flex:1;padding:8px 12px;font-size:12.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${isPending ? "⏳ Approval Pending (Locked)" : (ePrice === 0 ? "🔒 Unlock FREE (₹0) to Start" : "🔒 Purchase ₹" + ePrice + " to Start")}</button>`}
             </div>
           </div>`;
       };
 
       return `
         <div class="test-topbar">
-          <button class="btn-outline" style="padding:6px 10px;" onclick="${isUnlocked && (curSegs.length > 0 || isAllMode) ? `setSelectedPaper('${isAllMode ? "FOLDERS" : escParent}')` : "goScreen('MY_TESTS')"}">← ${isUnlocked && (curSegs.length > 0 || isAllMode) ? "Up" : "Back"}</button>
+          <button class="btn-outline" style="padding:6px 10px;" onclick="${(curSegs.length > 0 || isAllMode) ? `setSelectedPaper('${isAllMode ? "FOLDERS" : escParent}')` : "goScreen('MY_TESTS')"}">← ${(curSegs.length > 0 || isAllMode) ? "Up" : "Back"}</button>
           <div style="flex:1;margin-left:10px;min-width:0;">
             <div style="font-size:10.5px;color:var(--cyan);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(board)} › ${escHtml(examTitle)}${isAllMode ? " › All Tests" : (curSegs.length ? " › " + escHtml(curSegs.join(" › ")) : "")}</div>
             <div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isAllMode ? "📚 All Tests" : (curSegs.length ? "📂 " + escHtml(curSegs[curSegs.length - 1]) : escHtml(examTitle))}</div>
           </div>
-          <span class="pill-rose" style="background:${isUnlocked ? "var(--green)" : "var(--gold)"};color:${isUnlocked ? "#fff" : "#09090B"};margin:0;flex-shrink:0;">${isUnlocked ? "🔓 Unlocked" : (ePrice === 0 ? "🔒 ₹0" : "🔒 ₹" + ePrice)}</span>
+          <span class="pill-rose" style="background:${isUnlocked ? "var(--green)" : "var(--gold)"};color:${isUnlocked ? "#fff" : "#09090B"};margin:0;flex-shrink:0;">${isUnlocked ? "🔓 Unlocked" : (isPending ? "⏳ Pending" : (ePrice === 0 ? "🔒 ₹0" : "🔒 ₹" + ePrice))}</span>
         </div>
 
-        ${!isUnlocked ? `
-          <div class="card-box" style="text-align:center;border-color:rgba(245,158,11,0.45);padding:20px;">
-            <div style="font-size:34px;">🔒</div>
-            <div style="font-size:16px;font-weight:900;margin-top:6px;">यह Course / Exam अभी Locked है</div>
-            <div style="font-size:12px;color:var(--muted);margin:6px 0 14px;line-height:1.5;">
-              इस पूरे Exam के सभी Folders (${escHtml(topFolders.join(", "))}) और <strong>${allExamTests.length} Tests</strong> खोलने के लिए नीचे क्लिक करें।
-            </div>
-            <button class="btn-gold" style="padding:11px 20px;font-size:13.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Purchase (₹0) • Unlock Full Course" : "💳 Buy Full Course • ₹" + ePrice}</button>
+        ${eDesc ? `
+          <div class="card-box" style="margin-bottom:10px;padding:11px 13px;border-color:rgba(14,165,233,0.35);">
+            <div style="font-size:11px;font-weight:800;color:var(--cyan);margin-bottom:2px;">📝 About this Exam</div>
+            ${renderTestDescHtml(eDesc, "sub_head_" + eKey)}
           </div>
-        ` : `
+        ` : ""}
+
+        ${!isUnlocked ? `
+          <div class="card-box" style="margin-bottom:12px;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.08);padding:13px 14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:190px;">
+                <div style="font-size:13.5px;font-weight:900;color:var(--gold);">${isPending ? "⏳ Payment Approval Pending" : "🔒 Exam Locked — नीचे सभी टेस्ट देखें, Start करने के लिए Purchase करें"}</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${isPending ? `UTR: ${escHtml(eRec?.utr || "-")} • Admin स्वीकृति की प्रतीक्षा है।` : `कुल ${allExamTests.length} Tests • Full Exam Price: ${ePrice === 0 ? "FREE (₹0)" : "₹" + ePrice}`}</div>
+              </div>
+              ${isPending
+                ? `<button class="btn-outline" style="padding:8px 14px;font-size:12px;border-color:var(--gold);color:var(--gold);" onclick="fbPullUserData().then(()=>showToast('Status रिफ्रेश हो गया!'))">🔄 Refresh Status</button>`
+                : `<button class="btn-gold" style="padding:9px 16px;font-size:12.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Unlock (₹0)" : "💳 Buy Full Exam • ₹" + ePrice}</button>`}
+            </div>
+          </div>
+        ` : ""}
+
           <div class="chip-row" style="margin-bottom:10px;">
             <div class="chip ${curSegs.length === 0 && !isAllMode ? "active" : ""}" onclick="setSelectedPaper('FOLDERS')">🏠 ${escHtml(examTitle)}</div>
             ${curSegs.map((seg, i) => {
@@ -2531,7 +2573,7 @@
             </div>
             <div class="cards-grid-2">${visibleTests.map((q, idx) => renderTestCard(q, idx)).join("")}</div>
           ` : (childNames.length === 0 ? `<div class="card-box" style="text-align:center;color:var(--muted);">इस फोल्डर में अभी कोई टेस्ट उपलब्ध नहीं है।</div>` : "")}
-        `}`;
+        `;
     }
 
     function renderSolutions() {
@@ -4482,7 +4524,7 @@
       const txt = String(subtitle || "").trim();
       if (!txt || txt === "Online Practice Test") return "";
       const safeId = String(uidKey).replace(/[^a-zA-Z0-9_-]/g, "_");
-      const needsMore = txt.length > 110 || txt.split("\n").length > 3;
+      const needsMore = txt.length > 72 || txt.split("\n").length > 2;
       return `<div class="test-desc" id="desc-${safeId}">${escHtml(txt)}</div>` +
         (needsMore ? `<button type="button" class="read-more-btn" onclick="event.stopPropagation();toggleDescExpand('${safeId}', this)">Read more ▾</button>` : "");
     }
