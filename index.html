@@ -2021,13 +2021,18 @@
       return map;
     }
 
+    function splitFolderPath(raw) {
+      const parts = String(raw || "Paper 1").split("/").map(s => s.trim()).filter(Boolean);
+      return parts.length ? parts : ["Paper 1"];
+    }
+
     function getPapersMapForExam(boardCode, examTitle) {
       const list = getExamSubjectsMap(boardCode)[examTitle] || [];
       const pMap = {};
       list.forEach(q => {
-        const pName = String(q.paperName || "Paper 1").trim() || "Paper 1";
-        if (!pMap[pName]) pMap[pName] = [];
-        pMap[pName].push(q);
+        const topFolder = splitFolderPath(q.paperName)[0];
+        if (!pMap[topFolder]) pMap[topFolder] = [];
+        pMap[topFolder].push(q);
       });
       return pMap;
     }
@@ -2405,21 +2410,66 @@
       const examTitle = state.selectedSubject;
       const isUnlocked = getExamUnlockStatus(board, examTitle) === "UNLOCKED";
       const allExamTests = getExamSubjectsMap(board)[examTitle] || [];
-      const papersMap = getPapersMapForExam(board, examTitle);
-      const paperNames = Object.keys(papersMap);
-      const activePaper = (state.selectedPaper && state.selectedPaper !== "FOLDERS" && (state.selectedPaper === "ALL" || papersMap[state.selectedPaper]))
-        ? state.selectedPaper
-        : "FOLDERS";
-      const list = activePaper === "ALL" ? allExamTests : (papersMap[activePaper] || []);
       const ePrice = getExamPrice(board, examTitle);
       const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
+      // Unlimited nested path: "" or "FOLDERS" = exam root, "ALL" = flat all tests, or "Paper 2/Sociology/Unit 1"
+      const rawPath = state.selectedPaper || "FOLDERS";
+      const isAllMode = rawPath === "ALL";
+      const curSegs = (rawPath === "FOLDERS" || rawPath === "ALL" || !rawPath) ? [] : splitFolderPath(rawPath);
+
+      // Compute immediate child folders & direct tests at curSegs
+      const childFoldersMap = {};
+      const directTests = [];
+      allExamTests.forEach(q => {
+        const segs = splitFolderPath(q.paperName);
+        if (curSegs.every((s, idx) => segs[idx] === s)) {
+          if (segs.length === curSegs.length) {
+            directTests.push(q);
+          } else if (segs.length > curSegs.length) {
+            const nextChild = segs[curSegs.length];
+            if (!childFoldersMap[nextChild]) childFoldersMap[nextChild] = [];
+            childFoldersMap[nextChild].push(q);
+          }
+        }
+      });
+      const childNames = Object.keys(childFoldersMap);
+      const topFolders = Object.keys(getPapersMapForExam(board, examTitle));
+      const parentPath = curSegs.length > 1 ? curSegs.slice(0, -1).join("/") : "FOLDERS";
+      const escParent = parentPath.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+      const visibleTests = isAllMode ? allExamTests : directTests;
+
+      const renderTestCard = (q, idx) => {
+        const atts = state.attemptsMap[q.id] || [];
+        const latest = atts[atts.length - 1];
+        return `
+          <div class="card-box">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <div style="font-size:10.5px;color:var(--cyan);font-weight:800;margin-bottom:2px;">📄 ${escHtml(splitFolderPath(q.paperName).join(" › "))}</div>
+                <div style="font-size:14.5px;font-weight:800;">${idx + 1}. ${escHtml(q.title)}</div>
+                ${renderTestDescHtml(q.subtitle, "sub_" + q.id)}
+                <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${q.questionCount} Questions • ${q.timeMinutes} Min • +${q.marksPerCorrect}/-${q.negativeMark}</div>
+              </div>
+              ${atts.length ? `<span class="pill-rose" style="background:var(--green);margin:0;flex-shrink:0;">${atts.length}x Done</span>` : ""}
+            </div>
+            ${latest ? `
+              <div class="latest-attempt-box" style="margin-top:8px;padding:8px;border-radius:10px;background:#08112B;font-size:12px;">
+                <strong style="color:var(--gold);">नवीनतम (Attempt ${latest.attemptNumber}):</strong> ${latest.obtainedMarks.toFixed(2)} / ${latest.maxMarks.toFixed(2)} (${latest.percentage.toFixed(1)}%)
+              </div>` : ""}
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              ${latest ? `<button class="btn-sky" style="flex:1;" onclick="openSavedByQuizId('${q.id}', ${atts.length - 1})">📊 Result</button>` : ""}
+              <button class="btn-primary" style="flex:1;" onclick="launchById('${q.id}')">${latest ? "🔄 Re-Test" : "▶ Start Test"}</button>
+            </div>
+          </div>`;
+      };
+
       return `
         <div class="test-topbar">
-          <button class="btn-outline" style="padding:6px 10px;" onclick="${activePaper !== "FOLDERS" && isUnlocked ? "setSelectedPaper('FOLDERS')" : "goScreen('MY_TESTS')"}">← ${activePaper !== "FOLDERS" && isUnlocked ? "Papers" : "Back"}</button>
+          <button class="btn-outline" style="padding:6px 10px;" onclick="${isUnlocked && (curSegs.length > 0 || isAllMode) ? `setSelectedPaper('${isAllMode ? "FOLDERS" : escParent}')` : "goScreen('MY_TESTS')"}">← ${isUnlocked && (curSegs.length > 0 || isAllMode) ? "Up" : "Back"}</button>
           <div style="flex:1;margin-left:10px;min-width:0;">
-            <div style="font-size:10.5px;color:var(--cyan);font-weight:800;">${escHtml(board)} ➔ ${escHtml(examTitle)}${activePaper !== "FOLDERS" ? " ➔ " + escHtml(activePaper === "ALL" ? "All Tests" : activePaper) : ""}</div>
-            <div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${activePaper === "FOLDERS" ? escHtml(examTitle) : (activePaper === "ALL" ? "📚 All Tests" : "📄 " + escHtml(activePaper))}</div>
+            <div style="font-size:10.5px;color:var(--cyan);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(board)} › ${escHtml(examTitle)}${isAllMode ? " › All Tests" : (curSegs.length ? " › " + escHtml(curSegs.join(" › ")) : "")}</div>
+            <div style="font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isAllMode ? "📚 All Tests" : (curSegs.length ? "📂 " + escHtml(curSegs[curSegs.length - 1]) : escHtml(examTitle))}</div>
           </div>
           <span class="pill-rose" style="background:${isUnlocked ? "var(--green)" : "var(--gold)"};color:${isUnlocked ? "#fff" : "#09090B"};margin:0;flex-shrink:0;">${isUnlocked ? "🔓 Unlocked" : (ePrice === 0 ? "🔒 ₹0" : "🔒 ₹" + ePrice)}</span>
         </div>
@@ -2429,71 +2479,58 @@
             <div style="font-size:34px;">🔒</div>
             <div style="font-size:16px;font-weight:900;margin-top:6px;">यह Course / Exam अभी Locked है</div>
             <div style="font-size:12px;color:var(--muted);margin:6px 0 14px;line-height:1.5;">
-              इस पूरे Exam के सभी <strong>${paperNames.length} Paper Folders</strong> (${escHtml(paperNames.join(", "))}) और <strong>${allExamTests.length} Tests</strong> खोलने के लिए नीचे क्लिक करें।
+              इस पूरे Exam के सभी Folders (${escHtml(topFolders.join(", "))}) और <strong>${allExamTests.length} Tests</strong> खोलने के लिए नीचे क्लिक करें।
             </div>
             <button class="btn-gold" style="padding:11px 20px;font-size:13.5px;" onclick="openExamPurchaseModal('${board}', '${escTitle}')">${ePrice === 0 ? "🛒 Free Purchase (₹0) • Unlock Full Course" : "💳 Buy Full Course • ₹" + ePrice}</button>
           </div>
-        ` : activePaper === "FOLDERS" ? `
-          <div class="sec-head" style="margin-top:4px;">
-            <div class="sec-title"><span class="sec-bar" style="background:var(--cyan)"></span>📂 Paper Folders (${paperNames.length})</div>
-            <div class="sec-link" onclick="setSelectedPaper('ALL')">📚 All ${allExamTests.length} Tests ➔</div>
-          </div>
-          <div class="cards-grid-2">
-            ${paperNames.map((pn, pIdx) => {
-              const pList = papersMap[pn] || [];
-              const pDone = pList.filter(q => state.attemptsMap[q.id]).length;
-              const pPct = pList.length ? Math.round((pDone / pList.length) * 100) : 0;
-              const pQs = pList.reduce((s, q) => s + q.questionCount, 0);
-              const escPn = pn.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
-              return `
-                <div class="card-box" style="cursor:pointer;border-color:rgba(14,165,233,0.35);" onclick="setSelectedPaper('${escPn}')">
-                  <div style="display:flex;align-items:center;gap:12px;">
-                    <div style="width:46px;height:46px;border-radius:13px;background:rgba(14,165,233,0.16);border:1.5px solid var(--sky);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📁</div>
-                    <div style="flex:1;min-width:0;">
-                      <div style="font-size:15px;font-weight:900;">${escHtml(pn)}</div>
-                      <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${pList.length} Tests • ${pQs} Questions • ${pDone} पूर्ण</div>
-                      <div style="height:5px;border-radius:4px;background:rgba(148,163,184,0.2);margin-top:7px;overflow:hidden;">
-                        <div style="height:100%;width:${pPct}%;background:var(--green);border-radius:4px;"></div>
-                      </div>
-                    </div>
-                    <span class="btn-primary" style="padding:7px 11px;font-size:11.5px;flex-shrink:0;">खोलें ➔</span>
-                  </div>
-                </div>`;
-            }).join("")}
-          </div>
         ` : `
-          <div class="chip-row" style="margin-bottom:12px;">
-            <div class="chip" onclick="setSelectedPaper('FOLDERS')">📂 सभी Folders</div>
-            <div class="chip ${activePaper === "ALL" ? "active" : ""}" onclick="setSelectedPaper('ALL')">📚 All (${allExamTests.length})</div>
-            ${paperNames.map(pn => {
-              const escPn = pn.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
-              return `<div class="chip ${activePaper === pn ? "active" : ""}" onclick="setSelectedPaper('${escPn}')">📄 ${escHtml(pn)} (${papersMap[pn].length})</div>`;
+          <div class="chip-row" style="margin-bottom:10px;">
+            <div class="chip ${curSegs.length === 0 && !isAllMode ? "active" : ""}" onclick="setSelectedPaper('FOLDERS')">🏠 ${escHtml(examTitle)}</div>
+            ${curSegs.map((seg, i) => {
+              const pStr = curSegs.slice(0, i + 1).join("/");
+              const escP = pStr.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+              return `<div class="chip ${i === curSegs.length - 1 && !isAllMode ? "active" : ""}" onclick="setSelectedPaper('${escP}')">› ${escHtml(seg)}</div>`;
             }).join("")}
+            <div class="chip ${isAllMode ? "active" : ""}" onclick="setSelectedPaper('ALL')">📚 All (${allExamTests.length})</div>
           </div>
-          <div class="cards-grid-2">${list.map((q, idx) => {
-            const atts = state.attemptsMap[q.id] || [];
-            const latest = atts[atts.length - 1];
-            return `
-              <div class="card-box">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
-                  <div>
-                    <div style="font-size:10.5px;color:var(--cyan);font-weight:800;margin-bottom:2px;">📄 ${escHtml(q.paperName || "Paper 1")}</div>
-                    <div style="font-size:14.5px;font-weight:800;">${idx + 1}. ${escHtml(q.title)}</div>
-                    ${renderTestDescHtml(q.subtitle, "sub_" + q.id)}
-                    <div style="font-size:11.5px;color:var(--muted);margin-top:4px;">${q.questionCount} Questions • ${q.timeMinutes} Min • +${q.marksPerCorrect}/-${q.negativeMark}</div>
-                  </div>
-                  ${atts.length ? `<span class="pill-rose" style="background:var(--green);margin:0;flex-shrink:0;">${atts.length}x Done</span>` : ""}
-                </div>
-                ${latest ? `
-                  <div class="latest-attempt-box" style="margin-top:8px;padding:8px;border-radius:10px;background:#08112B;font-size:12px;">
-                    <strong style="color:var(--gold);">नवीनतम (Attempt ${latest.attemptNumber}):</strong> ${latest.obtainedMarks.toFixed(2)} / ${latest.maxMarks.toFixed(2)} (${latest.percentage.toFixed(1)}%)
-                  </div>` : ""}
-                <div style="display:flex;gap:8px;margin-top:10px;">
-                  ${latest ? `<button class="btn-sky" style="flex:1;" onclick="openSavedByQuizId('${q.id}', ${atts.length - 1})">📊 Result</button>` : ""}
-                  <button class="btn-primary" style="flex:1;" onclick="launchById('${q.id}')">${latest ? "🔄 Re-Test" : "▶ Start Test"}</button>
-                </div>
-              </div>`;
-          }).join("")}</div>
+
+          ${!isAllMode && childNames.length > 0 ? `
+            <div class="sec-head" style="margin-top:2px;">
+              <div class="sec-title"><span class="sec-bar" style="background:var(--cyan)"></span>📂 Folders (${childNames.length})</div>
+            </div>
+            <div class="cards-grid-2" style="margin-bottom:14px;">
+              ${childNames.map(cName => {
+                const cList = childFoldersMap[cName] || [];
+                const cDone = cList.filter(q => state.attemptsMap[q.id]).length;
+                const cPct = cList.length ? Math.round((cDone / cList.length) * 100) : 0;
+                const cQs = cList.reduce((s, q) => s + q.questionCount, 0);
+                const nextPath = [...curSegs, cName].join("/");
+                const escNext = nextPath.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                const subCount = new Set(cList.map(q => splitFolderPath(q.paperName)[curSegs.length + 1]).filter(Boolean)).size;
+                return `
+                  <div class="card-box" style="cursor:pointer;border-color:rgba(14,165,233,0.35);" onclick="setSelectedPaper('${escNext}')">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      <div style="width:44px;height:44px;border-radius:12px;background:rgba(14,165,233,0.16);border:1.5px solid var(--sky);display:flex;align-items:center;justify-content:center;font-size:21px;flex-shrink:0;">📁</div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="font-size:14.5px;font-weight:900;">${escHtml(cName)}</div>
+                        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${subCount > 0 ? subCount + " Sub-Folders • " : ""}${cList.length} Tests • ${cQs} Qs • ${cDone} पूर्ण</div>
+                        <div style="height:5px;border-radius:4px;background:rgba(148,163,184,0.2);margin-top:7px;overflow:hidden;">
+                          <div style="height:100%;width:${cPct}%;background:var(--green);border-radius:4px;"></div>
+                        </div>
+                      </div>
+                      <span class="btn-primary" style="padding:7px 11px;font-size:11.5px;flex-shrink:0;">खोलें ➔</span>
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          ` : ""}
+
+          ${visibleTests.length > 0 ? `
+            <div class="sec-head" style="margin-top:2px;">
+              <div class="sec-title"><span class="sec-bar"></span>📄 Tests (${visibleTests.length})</div>
+            </div>
+            <div class="cards-grid-2">${visibleTests.map((q, idx) => renderTestCard(q, idx)).join("")}</div>
+          ` : (childNames.length === 0 ? `<div class="card-box" style="text-align:center;color:var(--muted);">इस फोल्डर में अभी कोई टेस्ट उपलब्ध नहीं है।</div>` : "")}
         `}`;
     }
 
