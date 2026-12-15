@@ -1118,6 +1118,98 @@
       font-weight: 800;
     }
 
+    .syl-unit-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+    .syl-unit-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      cursor: pointer;
+      background: rgba(30, 41, 59, 0.65);
+    }
+    .syl-unit-badge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 7px;
+      color: #fff;
+      letter-spacing: 0.4px;
+      flex-shrink: 0;
+    }
+    .syl-unit-body {
+      padding: 10px 14px 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .syl-topic-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #E2E8F0;
+      padding: 4px 0;
+    }
+    body.light-theme .syl-unit-card { background: #FFFFFF; border-color: rgba(15, 23, 42, 0.14); }
+    body.light-theme .syl-unit-head { background: #F1F5F9; }
+    body.light-theme .syl-topic-row { color: #1E293B; }
+    @media print {
+      .syl-print-head {
+        background: #0F172A !important;
+        color: #FFFFFF !important;
+        padding: 16px 18px;
+        border-radius: 10px;
+        margin-bottom: 14px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .syl-print-pattern {
+        background: #FEF3C7 !important;
+        border: 1px solid #F59E0B;
+        color: #78350F !important;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        font-weight: 700;
+        margin-bottom: 12px;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .syl-print-unit {
+        border: 1px solid #CBD5E1;
+        border-left: 4px solid #0284C7;
+        border-radius: 8px;
+        margin-bottom: 11px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .syl-print-unit-title {
+        background: #F1F5F9 !important;
+        padding: 7px 11px;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #0F172A !important;
+        border-bottom: 1px solid #E2E8F0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .syl-print-unit ul {
+        margin: 6px 0 8px 0;
+        padding-left: 20px;
+        padding-right: 10px;
+      }
+      .syl-print-unit li {
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: #1E293B;
+        margin-bottom: 3px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1259,6 +1351,8 @@
       unlockedExamsMap: loadJson(LS_UNLOCKED, {}),
       examPricesMap: {},
       examDescriptionsMap: {},
+      examSyllabiMap: {},
+      syllabusModalTarget: null,
       selectedPaper: "ALL",
       paymentConfig: { upiId: "", payeeName: "Mock Test Portal", supportContact: "" },
       purchaseExamTarget: null,
@@ -1509,6 +1603,13 @@
           if (descRes.ok) {
             const descData = await descRes.json();
             if (descData && typeof descData === "object") state.examDescriptionsMap = descData;
+          }
+        } catch {}
+        try {
+          const sylRes = await fetch(`${cleanDbUrl()}/app_config/exam_syllabi.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
+          if (sylRes.ok) {
+            const sylData = await sylRes.json();
+            if (sylData && typeof sylData === "object") state.examSyllabiMap = sylData;
           }
         } catch {}
         try {
@@ -2016,6 +2117,94 @@
       return String(v || "").trim();
     }
 
+    function getExamSyllabus(boardCode, examTitle) {
+      const key = makeExamKey(boardCode, examTitle);
+      const v = state.examSyllabiMap ? state.examSyllabiMap[key] : "";
+      return String(v || "").trim();
+    }
+
+    function parseSyllabusTxt(rawTxt, fallbackTitle) {
+      const lines = String(rawTxt || "").replace(/\r\n/g, "\n").split("\n");
+      let title = fallbackTitle || "Exam Syllabus";
+      let pattern = "";
+      const notes = [];
+      const units = [];
+      let curUnit = null;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const up = line.toUpperCase();
+        if (up.startsWith("TITLE:")) {
+          title = line.slice(6).trim() || title;
+        } else if (up.startsWith("PATTERN:")) {
+          pattern = line.slice(8).trim();
+        } else if (up.startsWith("NOTE:")) {
+          const n = line.slice(5).trim();
+          if (n) notes.push(n);
+        } else if (up.startsWith("UNIT:") || up.startsWith("SECTION:") || up.startsWith("PAPER:") || up.startsWith("PART:") || line.startsWith("##")) {
+          const uTitle = line.startsWith("##")
+            ? line.replace(/^#+\s*/, "").trim()
+            : line.slice(line.indexOf(":") + 1).trim();
+          if (uTitle) {
+            curUnit = { title: uTitle, topics: [] };
+            units.push(curUnit);
+          }
+        } else {
+          const cleanTopic = line.replace(/^[-•*▪▸]+\s*/, "").trim();
+          if (cleanTopic) {
+            if (!curUnit) {
+              curUnit = { title: "मुख्य पाठ्यक्रम (Core Syllabus)", topics: [] };
+              units.push(curUnit);
+            }
+            curUnit.topics.push(cleanTopic);
+          }
+        }
+      }
+      return { title, pattern, notes, units };
+    }
+
+    function formatSyllabusTopicHtml(topic) {
+      const idx = topic.indexOf(":");
+      if (idx > 0 && idx < 45) {
+        return `<strong style="color:var(--sky);">${escHtml(topic.slice(0, idx + 1))}</strong>${escHtml(topic.slice(idx + 1))}`;
+      }
+      return escHtml(topic);
+    }
+
+    window.openSyllabusModal = (board, examTitle) => {
+      state.syllabusModalTarget = { board, examTitle };
+      state.modal = "SYLLABUS_VIEW";
+      render();
+    };
+
+    window.printSyllabusPdf = (board, examTitle) => {
+      const raw = getExamSyllabus(board, examTitle);
+      if (!raw) { showToast("इस Exam का Syllabus अभी उपलब्ध नहीं है।"); return; }
+      const parsed = parseSyllabusTxt(raw, examTitle);
+      const totalTopics = parsed.units.reduce((s, u) => s + u.topics.length, 0);
+      const unitsHtml = parsed.units.map((u, idx) => `
+        <div class="syl-print-unit">
+          <div class="syl-print-unit-title">UNIT ${idx + 1}: ${escHtml(u.title)} (${u.topics.length} Topics)</div>
+          <ul>${u.topics.map(t => {
+            const ci = t.indexOf(":");
+            const body = (ci > 0 && ci < 45) ? `<strong>${escHtml(t.slice(0, ci + 1))}</strong>${escHtml(t.slice(ci + 1))}` : escHtml(t);
+            return `<li>${body}</li>`;
+          }).join("")}</ul>
+        </div>
+      `).join("");
+      document.getElementById("print-sheet").innerHTML = `
+        <div class="syl-print-head">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.8px;color:#38BDF8;text-transform:uppercase;">${escHtml(board)} • OFFICIAL SYLLABUS</div>
+          <h2 style="margin:4px 0 4px 0;font-size:18px;">${escHtml(parsed.title)}</h2>
+          <div style="font-size:11px;color:#CBD5E1;">${parsed.units.length} Units • ${totalTopics} Topics • Online Mock Test Portal</div>
+        </div>
+        ${parsed.pattern ? `<div class="syl-print-pattern">📋 Exam Pattern: ${escHtml(parsed.pattern)}</div>` : ""}
+        ${parsed.notes.length ? `<div style="background:#EFF6FF;border:1px solid #93C5FD;color:#1E3A8A;padding:8px 12px;border-radius:8px;font-size:11px;margin-bottom:12px;"><strong>📌 Note:</strong> ${parsed.notes.map(n => escHtml(n)).join(" • ")}</div>` : ""}
+        ${unitsHtml}
+      `;
+      window.print();
+    };
+
     function getExamUnlockRecord(boardCode, examTitle) {
       return state.unlockedExamsMap[makeExamKey(boardCode, examTitle)] || null;
     }
@@ -2441,6 +2630,8 @@
       const allExamTests = getExamSubjectsMap(board)[examTitle] || [];
       const ePrice = getExamPrice(board, examTitle);
       const eDesc = getExamDescription(board, examTitle);
+      const eSyllabus = getExamSyllabus(board, examTitle);
+      const eSylParsed = eSyllabus ? parseSyllabusTxt(eSyllabus, examTitle) : null;
       const eKey = makeExamKey(board, examTitle);
       const escTitle = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
 
@@ -2511,6 +2702,21 @@
           <div class="card-box" style="margin-bottom:10px;padding:11px 13px;border-color:rgba(14,165,233,0.35);">
             <div style="font-size:11px;font-weight:800;color:var(--cyan);margin-bottom:2px;">📝 About this Exam</div>
             ${renderTestDescHtml(eDesc, "sub_head_" + eKey)}
+          </div>
+        ` : ""}
+
+        ${eSylParsed ? `
+          <div class="card-box" style="margin-bottom:10px;padding:12px 14px;border-color:rgba(14,165,233,0.5);background:linear-gradient(135deg, rgba(14,165,233,0.14), rgba(99,102,241,0.12));">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:170px;">
+                <div style="font-size:13px;font-weight:900;color:var(--cyan);">📘 Official Exam Syllabus</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">${eSylParsed.units.length} Units • ${eSylParsed.units.reduce((s, u) => s + u.topics.length, 0)} Topics${eSylParsed.pattern ? " • Pattern Included" : ""}</div>
+              </div>
+              <div style="display:flex;gap:7px;">
+                <button class="btn-sky" style="padding:7px 12px;font-size:11.5px;" onclick="openSyllabusModal('${board}', '${escTitle}')">👁️ View Syllabus</button>
+                <button class="btn-primary" style="padding:7px 12px;font-size:11.5px;background:var(--green);" onclick="printSyllabusPdf('${board}', '${escTitle}')">📄 PDF</button>
+              </div>
+            </div>
           </div>
         ` : ""}
 
@@ -3045,6 +3251,62 @@
             </div>
           </div>`;
       }
+      if (state.modal === "SYLLABUS_VIEW" && state.syllabusModalTarget) {
+        const { board, examTitle } = state.syllabusModalTarget;
+        const raw = getExamSyllabus(board, examTitle);
+        const parsed = parseSyllabusTxt(raw, examTitle);
+        const totalTopics = parsed.units.reduce((s, u) => s + u.topics.length, 0);
+        const escT = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
+        const unitColors = ["#0284C7", "#E11D48", "#16A34A", "#D97706", "#7C3AED"];
+        return `
+          <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+            <div class="modal-box" style="max-width:680px;max-height:88vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
+              <div style="background:linear-gradient(135deg, #0F172A, #1E3A8A);padding:16px 18px;border-bottom:1px solid rgba(56,189,248,0.3);">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+                  <div style="flex:1;min-width:0;">
+                    <span class="pill-rose" style="background:var(--sky);margin:0 0 6px 0;font-size:10px;">${escHtml(board)} • SYLLABUS</span>
+                    <div style="font-size:17px;font-weight:900;color:#fff;line-height:1.3;">${escHtml(parsed.title)}</div>
+                    <div style="font-size:11.5px;color:#BAE6FD;margin-top:4px;">📚 ${parsed.units.length} Units • 📌 ${totalTopics} Topics</div>
+                  </div>
+                  <button class="btn-outline" style="padding:5px 10px;font-size:12px;" onclick="closeModal()">✕</button>
+                </div>
+              </div>
+              <div style="flex:1;overflow-y:auto;padding:14px 16px;">
+                ${parsed.pattern ? `
+                  <div style="background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.45);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
+                    <div style="font-size:10.5px;font-weight:900;color:var(--gold);letter-spacing:0.4px;">📋 EXAM PATTERN</div>
+                    <div style="font-size:12.5px;font-weight:700;margin-top:3px;line-height:1.45;">${escHtml(parsed.pattern)}</div>
+                  </div>
+                ` : ""}
+                ${parsed.notes.length ? `
+                  <div style="background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.38);border-radius:11px;padding:9px 12px;margin-bottom:12px;font-size:12px;line-height:1.5;">
+                    <strong style="color:var(--cyan);">📌 Important Note:</strong> ${parsed.notes.map(n => escHtml(n)).join("<br>")}
+                  </div>
+                ` : ""}
+                ${parsed.units.map((u, idx) => {
+                  const col = unitColors[idx % unitColors.length];
+                  return `
+                    <div class="syl-unit-card" style="border-left:4px solid ${col};">
+                      <div class="syl-unit-head" onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';">
+                        <span class="syl-unit-badge" style="background:${col};">UNIT ${idx + 1}</span>
+                        <div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.35;">${escHtml(u.title)}</div>
+                        <span style="font-size:10.5px;color:var(--muted);flex-shrink:0;">${u.topics.length} ▾</span>
+                      </div>
+                      <div class="syl-unit-body">
+                        ${u.topics.map(t => `<div class="syl-topic-row"><span style="color:${col};font-weight:900;">▸</span><span>${formatSyllabusTopicHtml(t)}</span></div>`).join("")}
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+              <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--card);">
+                <button class="btn-outline" style="flex:0.8;" onclick="closeModal()">Close</button>
+                <button class="btn-primary" style="flex:1.6;background:var(--green);" onclick="printSyllabusPdf('${board}', '${escT}')">📄 Download / Print Syllabus PDF</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
       if (state.modal === "PURCHASE_EXAM" && state.purchaseExamTarget) {
         const { board, examTitle } = state.purchaseExamTarget;
         const examTests = getExamSubjectsMap(board)[examTitle] || [];
