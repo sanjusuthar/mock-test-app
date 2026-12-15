@@ -2119,7 +2119,11 @@
 
     function getExamSyllabus(boardCode, examTitle) {
       const key = makeExamKey(boardCode, examTitle);
-      const v = state.examSyllabiMap ? state.examSyllabiMap[key] : "";
+      let v = state.examSyllabiMap ? state.examSyllabiMap[key] : "";
+      if (!v && state.examSyllabiMap) {
+        const matchK = Object.keys(state.examSyllabiMap).find(k => k.toLowerCase() === key.toLowerCase());
+        if (matchK) v = state.examSyllabiMap[matchK];
+      }
       return String(v || "").trim();
     }
 
@@ -4610,13 +4614,12 @@
       goScreen("MY_TESTS");
     };
     window.openSubject = (examTitle) => {
-      if (getExamUnlockStatus(state.selectedExam, examTitle) !== "UNLOCKED") {
-        openExamPurchaseModal(state.selectedExam, examTitle);
-        return;
-      }
       state.selectedSubject = examTitle;
       state.selectedPaper = "FOLDERS";
       goScreen("SUBJECT_TESTS");
+      if (state.auth && state.auth.idToken) {
+        fbPullUserData().catch(() => {});
+      }
     };
     window.setSelectedPaper = (pName) => {
       state.selectedPaper = pName;
