@@ -618,7 +618,7 @@
     @media print {
       @page { size: A4 portrait; margin: 7mm; }
       body { background: #fff !important; color: #000 !important; }
-      .app-shell, .bottom-nav, .test-bottom-bar, .desktop-sidebar, .modal-backdrop { display: none !important; }
+      .app-shell, .bottom-nav, .test-bottom-bar, .desktop-sidebar, .modal-backdrop, .syl-reader-backdrop { display: none !important; }
       #print-sheet, #print-sheet * {
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
@@ -1118,46 +1118,204 @@
       font-weight: 800;
     }
 
-    .syl-unit-card {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+    .syl-reader-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.90);
+      backdrop-filter: blur(4px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .syl-reader-sheet {
+      width: 100%;
+      max-width: 100%;
+      height: 94vh;
+      max-height: 94vh;
+      background: #FFFFFF;
+      color: #0F172A;
       border-radius: 14px;
-      margin-bottom: 12px;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
       overflow: hidden;
+    }
+    .syl-reader-header {
+      background: linear-gradient(135deg, #0F172A, #1E3A8A);
+      color: #FFFFFF;
+      padding: 18px 18px 16px;
+      border-bottom: 3px solid #0284C7;
+      flex-shrink: 0;
+    }
+    .syl-reader-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #FFFFFF;
+      line-height: 1.35;
+      margin-top: 6px;
+    }
+    .syl-reader-meta {
+      font-size: 13px;
+      color: #BAE6FD;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+    .syl-reader-close {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #FFFFFF;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .syl-reader-close:hover { background: rgba(255, 255, 255, 0.25); }
+    .syl-reader-body {
+      flex: 1;
+      overflow-y: auto;
+      background: #F8FAFC;
+      padding: 16px 14px 24px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .syl-pattern-box {
+      background: #FFFBEB;
+      border: 1px solid #F59E0B;
+      border-left: 5px solid #D97706;
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      color: #0F172A;
+    }
+    .syl-pattern-label {
+      font-size: 12px;
+      font-weight: 900;
+      color: #92400E;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+    .syl-pattern-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0F172A;
+      margin-top: 4px;
+      line-height: 1.55;
+    }
+    .syl-note-box {
+      background: #F0F9FF;
+      border: 1px solid #7DD3FC;
+      border-left: 5px solid #0284C7;
+      border-radius: 10px;
+      padding: 13px 15px;
+      margin-bottom: 16px;
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #1E293B;
+    }
+    .syl-unit-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
     }
     .syl-unit-head {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 12px 14px;
+      padding: 14px 15px;
       cursor: pointer;
-      background: rgba(30, 41, 59, 0.65);
+      background: #F1F5F9;
+      color: #0F172A;
+    }
+    .syl-unit-title {
+      flex: 1;
+      font-size: 15.5px;
+      font-weight: 800;
+      line-height: 1.4;
+      color: #0F172A;
     }
     .syl-unit-badge {
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 900;
-      padding: 4px 8px;
+      padding: 5px 10px;
       border-radius: 7px;
-      color: #fff;
+      color: #FFFFFF;
       letter-spacing: 0.4px;
       flex-shrink: 0;
     }
     .syl-unit-body {
-      padding: 10px 14px 12px;
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 12px 16px 15px;
+      background: #FFFFFF;
+      border-top: 1px solid #E2E8F0;
     }
     .syl-topic-row {
       display: flex;
       align-items: flex-start;
-      gap: 8px;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: #E2E8F0;
-      padding: 4px 0;
+      gap: 10px;
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: #1E293B;
+      padding: 6px 0;
+      border-bottom: 1px dashed #E2E8F0;
     }
-    body.light-theme .syl-unit-card { background: #FFFFFF; border-color: rgba(15, 23, 42, 0.14); }
-    body.light-theme .syl-unit-head { background: #F1F5F9; }
-    body.light-theme .syl-topic-row { color: #1E293B; }
+    .syl-topic-row:last-child { border-bottom: none; }
+    .syl-reader-footer {
+      padding: 12px 16px;
+      background: #F1F5F9;
+      border-top: 1px solid #CBD5E1;
+      display: flex;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .syl-reader-close-btn {
+      flex: 0.7;
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1.5px solid #94A3B8;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .syl-reader-close-btn:hover { background: #E2E8F0; }
+    @media (min-width: 768px) {
+      .syl-reader-backdrop { padding: 22px; }
+      .syl-reader-sheet {
+        width: min(920px, 92vw);
+        max-width: 920px;
+        height: 92vh;
+        max-height: 92vh;
+        border-radius: 16px;
+      }
+      .syl-reader-header { padding: 22px 32px 20px; }
+      .syl-reader-title { font-size: 23px; }
+      .syl-reader-meta { font-size: 14px; }
+      .syl-reader-body { padding: 24px 34px 32px; }
+      .syl-pattern-text { font-size: 16px; }
+      .syl-note-box { font-size: 15.5px; padding: 15px 18px; }
+      .syl-unit-head { padding: 15px 20px; }
+      .syl-unit-title { font-size: 17px; }
+      .syl-unit-body { padding: 14px 22px 18px; }
+      .syl-topic-row { font-size: 15.5px; line-height: 1.75; padding: 7px 0; }
+      .syl-reader-footer { padding: 14px 32px; }
+    }
+    @media (min-width: 1200px) {
+      .syl-reader-sheet {
+        width: min(1040px, 86vw);
+        max-width: 1040px;
+      }
+    }
     @media print {
       .syl-print-head {
         background: #0F172A !important;
@@ -2170,7 +2328,7 @@
     function formatSyllabusTopicHtml(topic) {
       const idx = topic.indexOf(":");
       if (idx > 0 && idx < 45) {
-        return `<strong style="color:var(--sky);">${escHtml(topic.slice(0, idx + 1))}</strong>${escHtml(topic.slice(idx + 1))}`;
+        return `<strong style="color:#0369A1;">${escHtml(topic.slice(0, idx + 1))}</strong>${escHtml(topic.slice(idx + 1))}`;
       }
       return escHtml(topic);
     }
@@ -3263,49 +3421,49 @@
         const escT = examTitle.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
         const unitColors = ["#0284C7", "#E11D48", "#16A34A", "#D97706", "#7C3AED"];
         return `
-          <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
-            <div class="modal-box" style="max-width:680px;max-height:88vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">
-              <div style="background:linear-gradient(135deg, #0F172A, #1E3A8A);padding:16px 18px;border-bottom:1px solid rgba(56,189,248,0.3);">
-                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+          <div class="syl-reader-backdrop" onclick="if(event.target===this)closeModal()">
+            <div class="syl-reader-sheet" onclick="event.stopPropagation()">
+              <div class="syl-reader-header">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
                   <div style="flex:1;min-width:0;">
-                    <span class="pill-rose" style="background:var(--sky);margin:0 0 6px 0;font-size:10px;">${escHtml(board)} • SYLLABUS</span>
-                    <div style="font-size:17px;font-weight:900;color:#fff;line-height:1.3;">${escHtml(parsed.title)}</div>
-                    <div style="font-size:11.5px;color:#BAE6FD;margin-top:4px;">📚 ${parsed.units.length} Units • 📌 ${totalTopics} Topics</div>
+                    <span class="pill-rose" style="background:#0284C7;margin:0;font-size:11px;padding:4px 10px;">${escHtml(board)} • OFFICIAL SYLLABUS</span>
+                    <div class="syl-reader-title">${escHtml(parsed.title)}</div>
+                    <div class="syl-reader-meta">📚 ${parsed.units.length} Units &nbsp;•&nbsp; 📌 ${totalTopics} Topics</div>
                   </div>
-                  <button class="btn-outline" style="padding:5px 10px;font-size:12px;" onclick="closeModal()">✕</button>
+                  <button class="syl-reader-close" onclick="closeModal()" aria-label="Close">✕</button>
                 </div>
               </div>
-              <div style="flex:1;overflow-y:auto;padding:14px 16px;">
+              <div class="syl-reader-body">
                 ${parsed.pattern ? `
-                  <div style="background:rgba(245,158,11,0.13);border:1px solid rgba(245,158,11,0.45);border-radius:11px;padding:10px 12px;margin-bottom:12px;">
-                    <div style="font-size:10.5px;font-weight:900;color:var(--gold);letter-spacing:0.4px;">📋 EXAM PATTERN</div>
-                    <div style="font-size:12.5px;font-weight:700;margin-top:3px;line-height:1.45;">${escHtml(parsed.pattern)}</div>
+                  <div class="syl-pattern-box">
+                    <div class="syl-pattern-label">📋 Exam Pattern</div>
+                    <div class="syl-pattern-text">${escHtml(parsed.pattern)}</div>
                   </div>
                 ` : ""}
                 ${parsed.notes.length ? `
-                  <div style="background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.38);border-radius:11px;padding:9px 12px;margin-bottom:12px;font-size:12px;line-height:1.5;">
-                    <strong style="color:var(--cyan);">📌 Important Note:</strong> ${parsed.notes.map(n => escHtml(n)).join("<br>")}
+                  <div class="syl-note-box">
+                    <strong style="color:#0369A1;">📌 Important Note:</strong> ${parsed.notes.map(n => escHtml(n)).join("<br>")}
                   </div>
                 ` : ""}
                 ${parsed.units.map((u, idx) => {
                   const col = unitColors[idx % unitColors.length];
                   return `
-                    <div class="syl-unit-card" style="border-left:4px solid ${col};">
+                    <div class="syl-unit-card" style="border-left:5px solid ${col};">
                       <div class="syl-unit-head" onclick="const b=this.nextElementSibling;b.style.display=b.style.display==='none'?'block':'none';">
                         <span class="syl-unit-badge" style="background:${col};">UNIT ${idx + 1}</span>
-                        <div style="flex:1;font-size:13.5px;font-weight:800;line-height:1.35;">${escHtml(u.title)}</div>
-                        <span style="font-size:10.5px;color:var(--muted);flex-shrink:0;">${u.topics.length} ▾</span>
+                        <div class="syl-unit-title">${escHtml(u.title)}</div>
+                        <span style="font-size:12px;color:#475569;font-weight:700;flex-shrink:0;">${u.topics.length} ▾</span>
                       </div>
                       <div class="syl-unit-body">
-                        ${u.topics.map(t => `<div class="syl-topic-row"><span style="color:${col};font-weight:900;">▸</span><span>${formatSyllabusTopicHtml(t)}</span></div>`).join("")}
+                        ${u.topics.map(t => `<div class="syl-topic-row"><span style="color:${col};font-weight:900;font-size:15px;">▸</span><span>${formatSyllabusTopicHtml(t)}</span></div>`).join("")}
                       </div>
                     </div>
                   `;
                 }).join("")}
               </div>
-              <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:10px;background:var(--card);">
-                <button class="btn-outline" style="flex:0.8;" onclick="closeModal()">Close</button>
-                <button class="btn-primary" style="flex:1.6;background:var(--green);" onclick="printSyllabusPdf('${board}', '${escT}')">📄 Download / Print Syllabus PDF</button>
+              <div class="syl-reader-footer">
+                <button class="syl-reader-close-btn" onclick="closeModal()">Close</button>
+                <button class="btn-primary" style="flex:1.6;background:#16A34A;font-size:14.5px;padding:11px 16px;" onclick="printSyllabusPdf('${board}', '${escT}')">📄 Download / Print Syllabus PDF</button>
               </div>
             </div>
           </div>`;
