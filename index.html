@@ -1610,7 +1610,11 @@
       examSyllabiMap: {},
       studyNotesIndex: [],
       notesFilterMode: "ALL",
-      notesUnitChip: "ALL",
+      notesBoardFilter: "ALL",
+      activeNoteExamKey: null,
+      activeNoteFolderName: null,
+      notesModuleIdChip: "ALL",
+      loadingNoteReqId: null,
       notesSearch: "",
       activeNoteModule: null,
       activeNoteMeta: null,
@@ -3252,6 +3256,7 @@
         render();
         return;
       }
+      state.loadingNoteReqId = noteId;
       let raw = localStorage.getItem("study_note_raw_" + noteId) || "";
       if (!meta.isLocal && state.auth && state.auth.idToken) {
         try {
@@ -3266,6 +3271,8 @@
           }
         } catch {}
       }
+      if (state.loadingNoteReqId !== noteId) return;
+      state.loadingNoteReqId = null;
       if (!raw.trim()) { showToast("Note लोड नहीं हो सका। इंटरनेट चेक करें।"); return; }
       const parsed = parseUniversalNotesTxt(raw, meta.title);
       if (!parsed.notes.length) { showToast("इस .TXT में कोई valid TITLE: नोट नहीं मिला।"); return; }
@@ -3406,70 +3413,177 @@
           ${bottomNavHtml(2)}`;
       }
 
-      // Main Clean Study Notes Home (Cloud Published Hybrid TXT + PDF Notes)
+      // Main Study Notes Home — Folder Structure (Board -> Exam/Subject -> Folder -> Modules with Module 1, 2, 3 pills)
       const allNotes = getCachedCloudNotesList();
-      const allUnits = ["ALL", ...new Set(allNotes.map(n => n.unit).filter(Boolean))];
+      const shortModLabel = (title, idx) => {
+        const m = String(title || "").match(/(?:मॉड्यूल|Module)\s*([0-9०-९]+)/i);
+        return m ? `Module ${m[1]}` : `Module ${idx + 1}`;
+      };
       const q = (state.notesSearch || "").trim().toLowerCase();
-      const filtered = allNotes.filter(n => {
-        const mOk = state.notesFilterMode === "ALL" ? true
-          : state.notesFilterMode === "TXT" ? String(n.noteType || "TXT").toUpperCase() === "TXT"
-          : state.notesFilterMode === "PDF" ? String(n.noteType || "").toUpperCase() === "PDF"
-          : [...bookmarks].some(k => k.startsWith(n.id + "::") || k === n.id);
-        const uOk = state.notesUnitChip === "ALL" || n.unit === state.notesUnitChip;
-        const qOk = !q || (n.title + " " + n.unit + " " + n.examTitle + " " + n.board).toLowerCase().includes(q);
-        return mOk && uOk && qOk;
-      });
+      const boardsList = ["ALL", ...new Set(allNotes.map(n => n.board || "OTHER"))];
+
+      // Header title & Back button when inside an Exam or Folder
+      const inExam = !!state.activeNoteExamKey;
+      const inFolder = !!state.activeNoteFolderName;
+      const hdrTitle = inFolder
+        ? `📁 ${escHtml(state.activeNoteFolderName)}`
+        : inExam
+          ? escHtml(state.activeNoteExamKey.split("||")[1] || "Study Notes")
+          : `📚 Study <span style="color:var(--cyan);">Notes</span>`;
+      const hdrSub = inFolder
+        ? escHtml(state.activeNoteExamKey.replace("||", " • "))
+        : inExam
+          ? `${escHtml(state.activeNoteExamKey.split("||")[0] || "")} • Study Notes`
+          : "Exam & Folder-Wise Notes • Offline Cached";
+
+      let bodyHtml = "";
+
+      if (!inExam && !q) {
+        // LEVEL 1: Board filter chips + Exam/Subject Folder Cards (same as Tests!)
+        const boardFiltered = allNotes.filter(n => state.notesBoardFilter === "ALL" || (n.board || "OTHER") === state.notesBoardFilter);
+        const examGroupsMap = new Map();
+        boardFiltered.forEach(n => {
+          const gk = `${n.board || "OTHER"}||${n.examTitle || "General"}`;
+          if (!examGroupsMap.has(gk)) examGroupsMap.set(gk, []);
+          examGroupsMap.get(gk).push(n);
+        });
+        const examGroups = [...examGroupsMap.entries()];
+
+        bodyHtml = `
+          <div class="chip-row">
+            ${boardsList.map(b => `<div class="chip ${state.notesBoardFilter === b ? "active" : ""}" onclick="state.notesBoardFilter='${b.replace(/'/g, "\'")}';render();">${b === "ALL" ? `All Boards (${allNotes.length})` : escHtml(b)}</div>`).join("")}
+            <div class="chip" style="border-color:var(--gold);color:var(--gold);" onclick="goScreen('SOLUTIONS')">🏆 Past Results</div>
+          </div>
+          ${examGroups.length === 0 ? `
+            <div class="card-box" style="text-align:center;padding:30px 18px;margin-top:6px;">
+              <div style="font-size:40px;margin-bottom:8px;">📚</div>
+              <div style="font-size:15.5px;font-weight:800;">अभी कोई Study Note उपलब्ध नहीं है</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5;">जैसे ही नए Notes पब्लिश होंगे, वे यहाँ दिखाई देंगे। ऊपर <strong>🔄 Refresh</strong> पर टैप करके चेक कर सकते हैं।</div>
+            </div>
+          ` : `
+            <div class="cards-grid-2">
+              ${examGroups.map(([gk, items]) => {
+                const [bName, eName] = gk.split("||");
+                const folders = [...new Set(items.map(x => (x.folder || "").trim() || "General"))];
+                const isOpen = items.some(x => x.isFree) || getExamUnlockStatus(bName, eName) === "UNLOCKED";
+                const fInfo = folders.length > 1 ? `${folders.length} Folders • ${items.length} Modules` : `${items.length} Module${items.length > 1 ? "s" : ""}`;
+                return `
+                  <div class="card-box note-card" style="border-color:rgba(56,189,248,0.38);display:flex;align-items:center;gap:12px;" onclick="state.activeNoteExamKey='${gk.replace(/'/g, "\'")}';state.activeNoteFolderName=null;state.notesModuleIdChip='ALL';state.notesFilterMode='ALL';render();">
+                    <div style="width:46px;height:46px;border-radius:12px;background:rgba(56,189,248,0.16);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">📚</div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+                        <span class="pill-rose" style="margin:0;font-size:10px;padding:2px 7px;">${escHtml(bName)}</span>
+                        <span style="font-size:10.5px;font-weight:800;color:${isOpen ? "var(--green)" : "var(--gold)"};">${isOpen ? "🆓 Open" : "🔒 Paid"}</span>
+                      </div>
+                      <div style="font-size:15.5px;font-weight:900;line-height:1.3;">${escHtml(eName)}</div>
+                      <div style="font-size:11.5px;color:var(--muted);margin-top:3px;">${escHtml(fInfo)}</div>
+                    </div>
+                    <div style="font-size:22px;font-weight:900;color:var(--sky);">›</div>
+                  </div>`;
+              }).join("")}
+            </div>
+          `}`;
+      } else {
+        // LEVEL 2: Inside an Exam/Subject (Subfolders if >1 folder, or Modules list with Module 1, 2, 3 pills) OR Search Results
+        const scopeNotes = q
+          ? allNotes.filter(n => (n.title + " " + n.unit + " " + (n.folder || "") + " " + n.examTitle + " " + n.board).toLowerCase().includes(q))
+          : allNotes.filter(n => `${n.board || "OTHER"}||${n.examTitle || "General"}` === state.activeNoteExamKey);
+
+        const folderMap = new Map();
+        scopeNotes.forEach(n => {
+          const fn = (n.folder || "").trim() || "General";
+          if (!folderMap.has(fn)) folderMap.set(fn, []);
+          folderMap.get(fn).push(n);
+        });
+        const folderEntries = [...folderMap.entries()];
+        const showSubfolders = !q && !inFolder && folderEntries.length > 1;
+
+        if (showSubfolders) {
+          bodyHtml = `
+            <div style="font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 8px;">📁 Folders (${folderEntries.length})</div>
+            <div class="cards-grid-2">
+              ${folderEntries.map(([fName, fItems]) => `
+                <div class="card-box note-card" style="border-color:rgba(245,158,11,0.42);display:flex;align-items:center;gap:12px;" onclick="state.activeNoteFolderName='${fName.replace(/'/g, "\'")}';state.notesModuleIdChip='ALL';render();">
+                  <div style="font-size:26px;flex-shrink:0;">📁</div>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:15px;font-weight:900;">${escHtml(fName)}</div>
+                    <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${fItems.length} Module${fItems.length > 1 ? "s" : ""}</div>
+                  </div>
+                  <div style="font-size:22px;font-weight:900;color:var(--gold);">›</div>
+                </div>`).join("")}
+            </div>`;
+        } else {
+          const folderFiltered = (!q && inFolder)
+            ? scopeNotes.filter(n => ((n.folder || "").trim() || "General") === state.activeNoteFolderName)
+            : scopeNotes;
+
+          const displayed = folderFiltered.filter(n => {
+            const mOk = state.notesFilterMode === "ALL" ? true
+              : state.notesFilterMode === "TXT" ? String(n.noteType || "TXT").toUpperCase() === "TXT"
+              : state.notesFilterMode === "PDF" ? String(n.noteType || "").toUpperCase() === "PDF"
+              : [...bookmarks].some(k => k.startsWith(n.id + "::") || k === n.id);
+            const modOk = state.notesModuleIdChip === "ALL" || n.id === state.notesModuleIdChip;
+            return mOk && modOk;
+          });
+
+          bodyHtml = `
+            <div class="chip-row">
+              <div class="chip ${state.notesFilterMode === "ALL" ? "active" : ""}" onclick="state.notesFilterMode='ALL';render();">All (${folderFiltered.length})</div>
+              <div class="chip ${state.notesFilterMode === "TXT" ? "active" : ""}" onclick="state.notesFilterMode='TXT';render();">📝 Text Notes</div>
+              <div class="chip ${state.notesFilterMode === "PDF" ? "active" : ""}" onclick="state.notesFilterMode='PDF';render();">📕 PDF Notes</div>
+              <div class="chip ${state.notesFilterMode === "SAVED" ? "active" : ""}" onclick="state.notesFilterMode='SAVED';render();">⭐ Saved</div>
+            </div>
+            ${folderFiltered.length > 1 ? `
+              <div class="chip-row" style="margin-top:-2px;">
+                <div class="chip ${state.notesModuleIdChip === "ALL" ? "active" : ""}" onclick="state.notesModuleIdChip='ALL';render();">All Modules</div>
+                ${folderFiltered.map((n, idx) => `<div class="chip ${state.notesModuleIdChip === n.id ? "active" : ""}" onclick="state.notesModuleIdChip='${n.id.replace(/'/g, "\'")}';render();">${escHtml(shortModLabel(n.title, idx))}</div>`).join("")}
+              </div>
+            ` : ""}
+            ${displayed.length === 0 ? `
+              <div class="card-box" style="text-align:center;padding:28px 18px;margin-top:6px;">
+                <div style="font-size:38px;margin-bottom:8px;">📚</div>
+                <div style="font-size:15px;font-weight:800;">इस फ़िल्टर में कोई Note नहीं मिला</div>
+              </div>
+            ` : `
+              <div class="cards-grid-2">
+                ${displayed.map(n => {
+                  const isPdf = String(n.noteType || "TXT").toUpperCase() === "PDF";
+                  const isUnlocked = n.isFree || getExamUnlockStatus(n.board, n.examTitle) === "UNLOCKED";
+                  const fTag = (n.folder || "").trim() ? ` • 📁 ${escHtml(n.folder)}` : "";
+                  return `
+                    <div class="card-box note-card" style="border-color:${isPdf ? "rgba(244,63,94,0.42)" : "rgba(56,189,248,0.38)"};" onclick="openStudyNoteItem('${n.id.replace(/'/g, "\'")}')">
+                      <div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">
+                        <span class="pill-rose" style="background:${isPdf ? "var(--rose)" : "var(--sky)"};margin:0;font-size:10px;padding:3px 8px;">${isPdf ? "📕 PDF" : "📝 NOTES"}</span>
+                        <span style="font-size:10.5px;color:var(--muted);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(n.board || "")} • ${escHtml(n.examTitle || "")}${fTag}</span>
+                        <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : "🆓 Free"}</span>
+                      </div>
+                      <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
+                      <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">${isPdf ? `Unit: ${escHtml(n.unit || "General")} • PDF Document` : (/Chapter/i.test(n.unit || "") ? escHtml(n.unit) : `Unit: ${escHtml(n.unit || "General")} • ${n.chapterCount || 1} Chapter(s)`)}</div>
+                    </div>`;
+                }).join("")}
+              </div>
+            `}`;
+        }
+      }
 
       return `
         ${headerHtml()}
         <div class="hero-banner" style="padding:15px 16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-            <div style="min-width:0;">
-              <div style="font-size:20px;font-weight:900;">📚 Study <span style="color:var(--cyan);">Notes</span></div>
-              <div style="font-size:11.5px;color:#E2E8F0;margin-top:2px;">Structured Notes & PDFs • Exam-Wise & Offline Cached</div>
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+              ${inExam ? `<button class="btn-outline" style="padding:7px 11px;font-size:12px;flex-shrink:0;" onclick="if(state.activeNoteFolderName){state.activeNoteFolderName=null;}else{state.activeNoteExamKey=null;}state.notesModuleIdChip='ALL';render();">← Back</button>` : ""}
+              <div style="min-width:0;">
+                <div style="font-size:19px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${hdrTitle}</div>
+                <div style="font-size:11.5px;color:#E2E8F0;margin-top:2px;">${hdrSub}</div>
+              </div>
             </div>
             <button class="btn-outline" style="padding:7px 11px;font-size:12px;flex-shrink:0;" onclick="fbPullUserData().then(()=>{showToast('Notes रिफ्रेश हो गए!');render();})">🔄 Refresh</button>
           </div>
         </div>
         <div style="margin-bottom:10px;">
-          <input class="input" type="text" placeholder="🔍 Notes, Board, Subject या Unit खोजें..." value="${escHtml(state.notesSearch || "")}" oninput="state.notesSearch=this.value;render();" />
+          <input class="input" type="text" placeholder="🔍 Notes, Folder, Subject या Board खोजें..." value="${escHtml(state.notesSearch || "")}" oninput="state.notesSearch=this.value;render();" />
         </div>
-        <div class="chip-row">
-          <div class="chip ${state.notesFilterMode === "ALL" ? "active" : ""}" onclick="state.notesFilterMode='ALL';render();">All (${allNotes.length})</div>
-          <div class="chip ${state.notesFilterMode === "TXT" ? "active" : ""}" onclick="state.notesFilterMode='TXT';render();">📝 Text Notes</div>
-          <div class="chip ${state.notesFilterMode === "PDF" ? "active" : ""}" onclick="state.notesFilterMode='PDF';render();">📕 PDF Notes</div>
-          <div class="chip ${state.notesFilterMode === "SAVED" ? "active" : ""}" onclick="state.notesFilterMode='SAVED';render();">⭐ Saved</div>
-          <div class="chip" style="border-color:var(--gold);color:var(--gold);" onclick="goScreen('SOLUTIONS')">🏆 Past Results</div>
-        </div>
-        ${allUnits.length > 2 ? `
-          <div class="chip-row" style="margin-top:-2px;">
-            ${allUnits.map(u => `<div class="chip ${state.notesUnitChip === u ? "active" : ""}" onclick="state.notesUnitChip='${u.replace(/'/g, "\\'")}';render();">${u === "ALL" ? "All Units" : escHtml(u)}</div>`).join("")}
-          </div>
-        ` : ""}
-        ${filtered.length === 0 ? `
-          <div class="card-box" style="text-align:center;padding:30px 18px;margin-top:6px;">
-            <div style="font-size:40px;margin-bottom:8px;">📚</div>
-            <div style="font-size:15.5px;font-weight:800;">अभी कोई Study Note उपलब्ध नहीं है</div>
-            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5;">जैसे ही नए Notes पब्लिश होंगे, वे यहाँ दिखाई देंगे। ऊपर <strong>🔄 Refresh</strong> पर टैप करके चेक कर सकते हैं।</div>
-          </div>
-        ` : `
-          <div class="cards-grid-2">
-            ${filtered.map(n => {
-              const isPdf = String(n.noteType || "TXT").toUpperCase() === "PDF";
-              const isUnlocked = n.isFree || getExamUnlockStatus(n.board, n.examTitle) === "UNLOCKED";
-              return `
-                <div class="card-box note-card" style="border-color:${isPdf ? "rgba(244,63,94,0.42)" : "rgba(56,189,248,0.38)"};" onclick="openStudyNoteItem('${n.id.replace(/'/g, "\\'")}')">
-                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">
-                    <span class="pill-rose" style="background:${isPdf ? "var(--rose)" : "var(--sky)"};margin:0;font-size:10px;padding:3px 8px;">${isPdf ? "📕 PDF" : "📝 NOTES"}</span>
-                    <span style="font-size:10.5px;color:var(--muted);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(n.board || "")} • ${escHtml(n.examTitle || "")}</span>
-                    <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : "🆓 Free"}</span>
-                  </div>
-                  <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
-                  <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">${isPdf ? `Unit: ${escHtml(n.unit || "General")} • PDF Document` : (/Chapter/i.test(n.unit || "") ? escHtml(n.unit) : `Unit: ${escHtml(n.unit || "General")} • ${n.chapterCount || 1} Chapter(s)`)}</div>
-                </div>`;
-            }).join("")}
-          </div>
-        `}
+        ${bodyHtml}
         ${bottomNavHtml(2)}`;
     }
 
