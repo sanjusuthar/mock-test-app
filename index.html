@@ -615,6 +615,104 @@
       }
     }
 
+    /* Universal Study Notes UI & Reader */
+    .note-card {
+      background: var(--card);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 14px;
+      padding: 14px 15px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .note-card:hover { transform: translateY(-1px); border-color: var(--sky); }
+    .note-reader-sheet.dark-paper { background: #0B1120; color: #E2E8F0; border-color: #334155; }
+    .note-reader-sheet.dark-paper .syl-reader-body { background: #0B1120; color: #E2E8F0; }
+    .note-reader-sheet.dark-paper .syl-reader-footer { background: #111827; border-color: #334155; }
+    .note-reader-sheet.dark-paper .syl-reader-close-btn { background: #1E293B; color: #F8FAFC; border-color: #475569; }
+    .nr-h { font-weight: 900; color: #0369A1; border-bottom: 2px solid #BAE6FD; padding-bottom: 5px; margin: 18px 0 10px; line-height: 1.4; }
+    .dark-paper .nr-h { color: #38BDF8; border-bottom-color: rgba(56,189,248,0.35); }
+    .nr-p { margin: 8px 0; color: #1E293B; }
+    .dark-paper .nr-p { color: #E2E8F0; }
+    .nr-bul { display: flex; align-items: flex-start; gap: 9px; margin: 7px 0; color: #1E293B; }
+    .dark-paper .nr-bul { color: #E2E8F0; }
+    .nr-formula {
+      background: #F8FAFC;
+      border: 1.5px solid #94A3B8;
+      border-radius: 10px;
+      padding: 12px 15px;
+      margin: 10px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 800;
+      color: #0F172A;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+    .dark-paper .nr-formula { background: #162033; border-color: #38BDF8; color: #7DD3FC; }
+    .nr-tip {
+      background: #FFFBEB;
+      border: 1px solid #F59E0B;
+      border-left: 5px solid #D97706;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      color: #1E293B;
+    }
+    .dark-paper .nr-tip { background: #29200C; border-color: rgba(245,158,11,0.45); color: #F1F5F9; }
+    .nr-warn {
+      background: #FEF2F2;
+      border: 1px solid #F87171;
+      border-left: 5px solid #DC2626;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      color: #1E293B;
+    }
+    .dark-paper .nr-warn { background: #2D1216; border-color: rgba(248,113,113,0.45); color: #F1F5F9; }
+    .nr-qna {
+      background: #F0F9FF;
+      border: 1px solid #7DD3FC;
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      cursor: pointer;
+      color: #0F172A;
+    }
+    .dark-paper .nr-qna { background: #0F223A; border-color: #0284C7; color: #F8FAFC; }
+    .nr-qna-ans { margin-top: 9px; padding-top: 9px; border-top: 1px dashed #7DD3FC; color: #15803D; font-weight: 700; display: none; }
+    .dark-paper .nr-qna-ans { border-top-color: #0284C7; color: #4ADE80; }
+    .nr-table-wrap { overflow-x: auto; margin: 12px 0; border-radius: 10px; border: 1px solid #CBD5E1; }
+    .dark-paper .nr-table-wrap { border-color: #334155; }
+    .nr-table { width: 100%; border-collapse: collapse; min-width: 360px; }
+    .nr-table th { background: #E0F2FE; color: #0F172A; text-align: left; padding: 9px 12px; font-weight: 800; border: 1px solid #CBD5E1; }
+    .nr-table td { padding: 8px 12px; border: 1px solid #CBD5E1; color: #1E293B; }
+    .nr-table tr:nth-child(even) td { background: #F8FAFC; }
+    .dark-paper .nr-table th { background: #1E3A5F; color: #FFFFFF; border-color: #334155; }
+    .dark-paper .nr-table td { color: #E2E8F0; border-color: #334155; }
+    .dark-paper .nr-table tr:nth-child(even) td { background: #131D31; }
+    .nr-meta-pill {
+      display: inline-block;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      color: #334155;
+      border-radius: 7px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      margin: 0 6px 6px 0;
+    }
+    .dark-paper .nr-meta-pill { background: #1E293B; border-color: #475569; color: #CBD5E1; }
+    .nr-ctrl-btn {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.32);
+      color: #fff;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .nr-ctrl-btn:hover { background: rgba(255,255,255,0.26); }
+
     @media print {
       @page { size: A4 portrait; margin: 7mm; }
       body { background: #fff !important; color: #000 !important; }
@@ -1510,6 +1608,18 @@
       examPricesMap: {},
       examDescriptionsMap: {},
       examSyllabiMap: {},
+      studyNotesIndex: [],
+      notesFilterMode: "ALL",
+      notesUnitChip: "ALL",
+      notesSearch: "",
+      activeNoteModule: null,
+      activeNoteMeta: null,
+      activeChapterIdx: null,
+      chapterSearch: "",
+      chapterUnitChip: "ALL",
+      noteReaderFontPx: Number(localStorage.getItem("study_notes_font_px") || 16),
+      noteReaderLight: localStorage.getItem("study_notes_light") !== "0",
+      pdfNoteTarget: null,
       syllabusModalTarget: null,
       selectedPaper: "ALL",
       paymentConfig: { upiId: "", payeeName: "Mock Test Portal", supportContact: "" },
@@ -1768,6 +1878,17 @@
           if (sylRes.ok) {
             const sylData = await sylRes.json();
             if (sylData && typeof sylData === "object") state.examSyllabiMap = sylData;
+          }
+        } catch {}
+        try {
+          const nRes = await fetch(`${cleanDbUrl()}/app_config/study_notes_index.json?auth=${encodeURIComponent(token)}`, { cache: "no-store" });
+          if (nRes.ok) {
+            const nData = await nRes.json();
+            if (nData && typeof nData === "object") {
+              state.studyNotesIndex = Object.keys(nData).map(k => ({ id: k, ...nData[k], isLocal: false }))
+                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+              try { localStorage.setItem("study_notes_cloud_index", JSON.stringify(state.studyNotesIndex)); } catch {}
+            }
           }
         } catch {}
         try {
@@ -2441,6 +2562,7 @@
       const scr = state.screen;
       const isHome = scr === "HOME";
       const isTests = scr === "MY_TESTS" || scr === "SUBJECT_TESTS" || scr === "TEST";
+      const isNotes = scr === "NOTES";
       const isSol = scr === "SOLUTIONS" || scr === "RESULT";
       const isCustom = scr === "CUSTOM_BUILDER";
       const isSet = scr === "SETTINGS";
@@ -2453,7 +2575,7 @@
           <div class="sidebar-nav">
             <div class="side-link ${isHome ? "active" : ""}" onclick="goScreen('HOME')"><span>🏠</span><span>Home</span></div>
             <div class="side-link ${isTests ? "active" : ""}" onclick="goScreen('MY_TESTS')"><span>📊</span><span>My Tests</span></div>
-            <div class="side-link ${isSol ? "active" : ""}" onclick="goScreen('SOLUTIONS')"><span>📄</span><span>Solutions & PDF</span></div>
+            <div class="side-link ${isNotes ? "active" : ""}" onclick="goScreen('NOTES')"><span>📚</span><span>Study Notes</span></div>
             <div class="side-link ${isCustom ? "active" : ""}" onclick="goScreen('CUSTOM_BUILDER')"><span>📝</span><span>Custom Test</span></div>
             <a class="side-link" href="https://sanjusuthar.github.io/OMR-Check/" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit;"><span>🎯</span><span>OMR Checker ↗</span></a>
             <div class="side-link ${isSet ? "active" : ""}" onclick="goScreen('SETTINGS')"><span>⚙️</span><span>Settings</span></div>
@@ -2473,7 +2595,7 @@
         <div class="bottom-nav">
           <div class="nav-item ${activeIdx === 0 ? "active" : ""}" onclick="goScreen('HOME')"><span class="nav-ic">🏠</span>Home</div>
           <div class="nav-item ${activeIdx === 1 ? "active" : ""}" onclick="goScreen('MY_TESTS')"><span class="nav-ic">📊</span>My Tests</div>
-          <div class="nav-item ${activeIdx === 2 ? "active" : ""}" onclick="goScreen('SOLUTIONS')"><span class="nav-ic">📄</span>Solutions</div>
+          <div class="nav-item ${activeIdx === 2 ? "active" : ""}" onclick="goScreen('NOTES')"><span class="nav-ic">📚</span>Notes</div>
           <div class="nav-item ${activeIdx === 3 ? "active" : ""}" onclick="goScreen('SETTINGS')"><span class="nav-ic">⚙️</span>Settings</div>
         </div>`;
     }
@@ -2946,6 +3068,408 @@
         `;
     }
 
+    // ==================== UNIVERSAL HYBRID STUDY NOTES (.TXT + PDF + OFFLINE) ====================
+    const LS_NOTES_LOCAL_IDX = "study_notes_local_index_v1";
+    const LS_NOTES_BOOKMARKS = "study_notes_bookmarks_v1";
+    const LS_NOTES_READ = "study_notes_read_v1";
+
+    function getNotesBookmarks() { try { return JSON.parse(localStorage.getItem(LS_NOTES_BOOKMARKS) || "[]"); } catch { return []; } }
+    function getNotesReadIds() { try { return JSON.parse(localStorage.getItem(LS_NOTES_READ) || "[]"); } catch { return []; } }
+    function getLocalNotesList() { try { return JSON.parse(localStorage.getItem(LS_NOTES_LOCAL_IDX) || "[]"); } catch { return []; } }
+    function getCachedCloudNotesList() {
+      if (state.studyNotesIndex && state.studyNotesIndex.length) return state.studyNotesIndex;
+      try { return JSON.parse(localStorage.getItem("study_notes_cloud_index") || "[]"); } catch { return []; }
+    }
+
+    function formatInlineBoldHtml(str) {
+      return escHtml(str || "").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function parseUniversalNotesTxt(rawText, fallbackTitle = "Study Notes") {
+      const normalized = String(rawText || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+      if (!normalized) return { moduleName: fallbackTitle, subject: "", exam: "", notes: [] };
+      const lines = normalized.split("\n");
+      let moduleName = fallbackTitle, subject = "", exam = "";
+      const firstSep = lines.findIndex(l => l.trim() === "===");
+      const headerLines = firstSep >= 0 ? lines.slice(0, firstSep) : [];
+      const bodyLines = firstSep >= 0 ? lines.slice(firstSep + 1) : lines;
+
+      for (const rl of headerLines) {
+        const l = rl.trim();
+        if (!l) continue;
+        if (/^MODULE:/i.test(l)) moduleName = l.slice(l.indexOf(":") + 1).trim() || fallbackTitle;
+        else if (/^SUBJECT:/i.test(l)) subject = l.slice(l.indexOf(":") + 1).trim();
+        else if (/^EXAM:/i.test(l)) exam = l.slice(l.indexOf(":") + 1).trim();
+      }
+
+      const chunks = [];
+      let cur = [];
+      for (const rl of bodyLines) {
+        if (rl.trim() === "===") {
+          if (cur.length) { chunks.push(cur); cur = []; }
+        } else cur.push(rl);
+      }
+      if (cur.length) chunks.push(cur);
+
+      const notes = [];
+      chunks.forEach((chunkLines, idx) => {
+        let unit = "General", title = "";
+        const metaTags = [], blocks = [];
+        let numCounter = 0;
+        let pendingHdrs = null, pendingRows = [];
+        const flushTable = () => {
+          if (pendingHdrs && pendingHdrs.length) {
+            blocks.push({ type: "Table", headers: pendingHdrs, rows: pendingRows });
+          }
+          pendingHdrs = null; pendingRows = [];
+        };
+
+        for (const rl of chunkLines) {
+          const l = rl.trim();
+          if (!l) continue;
+          if (/^ROW:/i.test(l)) {
+            numCounter = 0;
+            if (pendingHdrs && pendingHdrs.length) {
+              const cells = l.slice(l.indexOf(":") + 1).split("|").map(c => c.trim());
+              const safeRow = pendingHdrs.map((_, ci) => cells[ci] || "");
+              pendingRows.push(safeRow);
+            }
+            continue;
+          } else if (!/^TABLE:/i.test(l)) {
+            flushTable();
+          }
+
+          if (/^MODULE:/i.test(l)) { numCounter = 0; if (firstSep < 0) moduleName = l.slice(l.indexOf(":") + 1).trim() || moduleName; }
+          else if (/^SUBJECT:/i.test(l)) { numCounter = 0; if (firstSep < 0) subject = l.slice(l.indexOf(":") + 1).trim(); }
+          else if (/^EXAM:/i.test(l)) { numCounter = 0; if (firstSep < 0) exam = l.slice(l.indexOf(":") + 1).trim(); }
+          else if (/^UNIT:/i.test(l)) { numCounter = 0; unit = l.slice(l.indexOf(":") + 1).trim() || "General"; }
+          else if (/^TITLE:/i.test(l)) { numCounter = 0; title = l.slice(l.indexOf(":") + 1).trim(); }
+          else if (/^META:/i.test(l)) {
+            numCounter = 0;
+            l.slice(l.indexOf(":") + 1).split("|").map(x => x.trim()).filter(Boolean).forEach(t => metaTags.push(t));
+          }
+          else if (/^H:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Heading", text: v }); }
+          else if (/^P:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Paragraph", text: v }); }
+          else if (/^B:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Bullet", text: v }); }
+          else if (/^N:/i.test(l)) { const v = l.slice(l.indexOf(":") + 1).trim(); if (v) { numCounter += 1; blocks.push({ type: "NumberedStep", index: numCounter, text: v }); } }
+          else if (/^FORMULA:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Formula", text: v }); }
+          else if (/^TIP:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Tip", text: v }); }
+          else if (/^WARN:/i.test(l)) { numCounter = 0; const v = l.slice(l.indexOf(":") + 1).trim(); if (v) blocks.push({ type: "Warn", text: v }); }
+          else if (/^QNA:/i.test(l)) {
+            numCounter = 0;
+            const body = l.slice(l.indexOf(":") + 1).trim();
+            const pIdx = body.indexOf("|");
+            const q = pIdx >= 0 ? body.slice(0, pIdx).trim() : body;
+            const a = pIdx >= 0 ? body.slice(pIdx + 1).trim() : "—";
+            if (q) blocks.push({ type: "QuickQnA", question: q, answer: a || "—" });
+          }
+          else if (/^TABLE:/i.test(l)) {
+            numCounter = 0; flushTable();
+            const hdrs = l.slice(l.indexOf(":") + 1).split("|").map(x => x.trim()).filter(Boolean);
+            if (hdrs.length) { pendingHdrs = hdrs; pendingRows = []; }
+          }
+          else { numCounter = 0; }
+        }
+        flushTable();
+        if (title) {
+          notes.push({ id: `n_${idx}_${title.length}`, unit, title, metaTags, blocks });
+        }
+      });
+      return { moduleName, subject, exam, notes };
+    }
+
+    function normalizeWebPdfUrl(rawUrl) {
+      const u = String(rawUrl || "").trim();
+      const m = u.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_\-]+)/);
+      if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+      if (/\.pdf(\?|$)/i.test(u) && !u.includes("docs.google.com/gview")) {
+        return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(u)}`;
+      }
+      return u;
+    }
+
+    window.triggerImportNotesTxt = () => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".txt,text/plain";
+      inp.onchange = async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const raw = await file.text();
+        if (!raw.trim()) { showToast("खाली फ़ाइल है!"); return; }
+        const parsed = parseUniversalNotesTxt(raw, file.name.replace(/\.txt$/i, ""));
+        if (!parsed.notes.length) { showToast("कोई valid TITLE: नोट नहीं मिला!"); return; }
+        const id = "local_" + Date.now().toString(36);
+        const meta = {
+          id,
+          board: parsed.exam || "LOCAL",
+          examTitle: parsed.subject || "Imported Notes",
+          title: parsed.moduleName || file.name.replace(/\.txt$/i, ""),
+          unit: parsed.notes[0].unit || "General",
+          noteType: "TXT",
+          pdfUrl: "",
+          isFree: true,
+          chapterCount: parsed.notes.length,
+          updatedAt: Date.now(),
+          isLocal: true
+        };
+        try {
+          localStorage.setItem("study_note_raw_" + id, raw);
+          const list = getLocalNotesList();
+          list.unshift(meta);
+          localStorage.setItem(LS_NOTES_LOCAL_IDX, JSON.stringify(list));
+        } catch {}
+        state.activeNoteMeta = meta;
+        state.activeNoteModule = parsed;
+        state.activeChapterIdx = parsed.notes.length === 1 ? 0 : null;
+        if (parsed.notes.length === 1) state.modal = "NOTE_READER";
+        showToast(`✅ '${meta.title}' इम्पोर्ट हो गया! (${parsed.notes.length} Chapters)`);
+        render();
+      };
+      inp.click();
+    };
+
+    window.openStudyNoteItem = async (noteId) => {
+      const all = [...getLocalNotesList(), ...getCachedCloudNotesList()];
+      const meta = all.find(x => x.id === noteId);
+      if (!meta) return;
+      const isUnlocked = meta.isLocal || meta.isFree || getExamUnlockStatus(meta.board, meta.examTitle) === "UNLOCKED";
+      if (!isUnlocked) {
+        openExamPurchaseModal(meta.board, meta.examTitle);
+        return;
+      }
+      if (String(meta.noteType || "TXT").toUpperCase() === "PDF") {
+        if (!meta.pdfUrl) { showToast("PDF लिंक उपलब्ध नहीं है।"); return; }
+        state.pdfNoteTarget = meta;
+        state.modal = "PDF_NOTE_VIEW";
+        render();
+        return;
+      }
+      let raw = localStorage.getItem("study_note_raw_" + noteId) || "";
+      if (!meta.isLocal && state.auth && state.auth.idToken) {
+        try {
+          const safeId = noteId.replace(/[^A-Za-z0-9_\-]/g, "_");
+          const res = await fetch(`${cleanDbUrl()}/app_config/study_notes_content/${safeId}.json?auth=${encodeURIComponent(state.auth.idToken)}`, { cache: "no-store" });
+          if (res.ok) {
+            const val = await res.json();
+            if (typeof val === "string" && val.trim()) {
+              raw = val;
+              try { localStorage.setItem("study_note_raw_" + noteId, raw); } catch {}
+            }
+          }
+        } catch {}
+      }
+      if (!raw.trim()) { showToast("Note लोड नहीं हो सका। इंटरनेट चेक करें।"); return; }
+      const parsed = parseUniversalNotesTxt(raw, meta.title);
+      if (!parsed.notes.length) { showToast("इस .TXT में कोई valid TITLE: नोट नहीं मिला।"); return; }
+      state.activeNoteMeta = meta;
+      state.activeNoteModule = parsed;
+      state.chapterSearch = "";
+      state.chapterUnitChip = "ALL";
+      if (parsed.notes.length === 1) {
+        state.activeChapterIdx = 0;
+        state.modal = "NOTE_READER";
+      } else {
+        state.activeChapterIdx = null;
+      }
+      render();
+    };
+
+    window.deleteLocalStudyNote = (noteId) => {
+      const list = getLocalNotesList().filter(x => x.id !== noteId);
+      try {
+        localStorage.setItem(LS_NOTES_LOCAL_IDX, JSON.stringify(list));
+        localStorage.removeItem("study_note_raw_" + noteId);
+      } catch {}
+      render();
+    };
+
+    window.openChapterInReader = (idx) => {
+      state.activeChapterIdx = idx;
+      state.modal = "NOTE_READER";
+      render();
+    };
+
+    window.toggleNoteBookmark = (key) => {
+      const cur = new Set(getNotesBookmarks());
+      if (cur.has(key)) cur.delete(key); else cur.add(key);
+      try { localStorage.setItem(LS_NOTES_BOOKMARKS, JSON.stringify([...cur])); } catch {}
+      render();
+    };
+
+    window.toggleNoteRead = (key) => {
+      const cur = new Set(getNotesReadIds());
+      if (cur.has(key)) cur.delete(key); else cur.add(key);
+      try { localStorage.setItem(LS_NOTES_READ, JSON.stringify([...cur])); } catch {}
+      render();
+    };
+
+    window.changeNoteFontPx = (delta) => {
+      state.noteReaderFontPx = Math.max(13, Math.min(22, (state.noteReaderFontPx || 16) + delta));
+      try { localStorage.setItem("study_notes_font_px", String(state.noteReaderFontPx)); } catch {}
+      render();
+    };
+
+    window.toggleNoteReaderPaper = () => {
+      state.noteReaderLight = !state.noteReaderLight;
+      try { localStorage.setItem("study_notes_light", state.noteReaderLight ? "1" : "0"); } catch {}
+      render();
+    };
+
+    window.printActiveStudyNotePdf = () => {
+      const mod = state.activeNoteModule;
+      const idx = state.activeChapterIdx;
+      if (!mod || idx == null || !mod.notes[idx]) return;
+      const n = mod.notes[idx];
+      const blocksHtml = n.blocks.map(b => {
+        if (b.type === "Heading") return `<h3 style="color:#0369A1;border-bottom:1.5px solid #BAE6FD;padding-bottom:3px;margin:12px 0 6px;">${escHtml(b.text)}</h3>`;
+        if (b.type === "Paragraph") return `<p style="margin:6px 0;line-height:1.65;">${formatInlineBoldHtml(b.text)}</p>`;
+        if (b.type === "Bullet") return `<div style="display:flex;gap:7px;margin:4px 0;"><span>•</span><span>${formatInlineBoldHtml(b.text)}</span></div>`;
+        if (b.type === "NumberedStep") return `<div style="display:flex;gap:7px;margin:4px 0;"><strong>${b.index}.</strong><span>${formatInlineBoldHtml(b.text)}</span></div>`;
+        if (b.type === "Formula") return `<div style="background:#F8FAFC;border:1.5px solid #94A3B8;border-radius:7px;padding:8px 11px;font-family:monospace;font-weight:700;margin:7px 0;">${escHtml(b.text)}</div>`;
+        if (b.type === "Tip") return `<div style="background:#FFFBEB;border-left:4px solid #D97706;padding:8px 11px;margin:7px 0;"><strong>💡 Exam Tip:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
+        if (b.type === "Warn") return `<div style="background:#FEF2F2;border-left:4px solid #DC2626;padding:8px 11px;margin:7px 0;"><strong>⚠️ Important / Exception:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
+        if (b.type === "QuickQnA") return `<div style="background:#F0F9FF;border:1px solid #7DD3FC;padding:8px 11px;margin:7px 0;"><strong>Q:</strong> ${formatInlineBoldHtml(b.question)}<br><strong>Ans:</strong> ${formatInlineBoldHtml(b.answer)}</div>`;
+        if (b.type === "Table") {
+          return `<table style="width:100%;border-collapse:collapse;margin:9px 0;font-size:12px;"><thead><tr>${b.headers.map(h => `<th style="background:#E0F2FE;border:1px solid #CBD5E1;padding:6px 8px;text-align:left;">${escHtml(h)}</th>`).join("")}</tr></thead><tbody>${b.rows.map(r => `<tr>${r.map(c => `<td style="border:1px solid #CBD5E1;padding:6px 8px;">${formatInlineBoldHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+        }
+        return "";
+      }).join("");
+      const sheet = document.getElementById("print-sheet");
+      sheet.innerHTML = `
+        <div class="syl-print-head">
+          <div style="font-size:11px;font-weight:800;color:#38BDF8;">${escHtml(mod.moduleName)} • ${escHtml(n.unit)}</div>
+          <div style="font-size:19px;font-weight:900;margin-top:4px;">${escHtml(n.title)}</div>
+        </div>
+        ${n.metaTags.length ? `<div style="margin-bottom:10px;font-size:11.5px;color:#334155;">${n.metaTags.map(t => `<span style="display:inline-block;background:#F1F5F9;border:1px solid #CBD5E1;padding:2px 7px;border-radius:5px;margin:0 5px 4px 0;">${escHtml(t)}</span>`).join("")}</div>` : ""}
+        <div style="font-size:13.5px;color:#0F172A;">${blocksHtml}</div>`;
+      window.print();
+    };
+
+    function renderStudyNotes() {
+      const bookmarks = new Set(getNotesBookmarks());
+      const readIds = new Set(getNotesReadIds());
+
+      // Chapter list view when a multi-chapter module is open
+      if (state.activeNoteModule && state.activeNoteMeta) {
+        const mod = state.activeNoteModule;
+        const meta = state.activeNoteMeta;
+        const units = ["ALL", ...new Set(mod.notes.map(n => n.unit))];
+        const q = (state.chapterSearch || "").trim().toLowerCase();
+        const filtered = mod.notes.map((n, idx) => ({ n, idx })).filter(({ n }) => {
+          const uOk = state.chapterUnitChip === "ALL" || n.unit === state.chapterUnitChip;
+          const hay = (n.title + " " + n.unit + " " + n.metaTags.join(" ") + " " + n.blocks.map(b => b.text || ((b.question || "") + " " + (b.answer || ""))).join(" ")).toLowerCase();
+          return uOk && (!q || hay.includes(q));
+        });
+        return `
+          <div class="topbar">
+            <button class="btn-outline" style="padding:6px 11px;font-size:12px;" onclick="state.activeNoteModule=null;state.activeNoteMeta=null;render();">← Back</button>
+            <div style="flex:1;min-width:0;margin-left:8px;">
+              <div style="font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(mod.moduleName)}</div>
+              <div style="font-size:11px;color:var(--cyan);">${escHtml([mod.exam, mod.subject, mod.notes.length + " Chapters"].filter(Boolean).join(" • "))}</div>
+            </div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <input class="inp" type="text" placeholder="🔍 Chapter, Unit, Topic या Content खोजें..." value="${escHtml(state.chapterSearch || "")}" oninput="state.chapterSearch=this.value;render();" />
+          </div>
+          <div class="chips-row" style="margin-bottom:12px;">
+            ${units.map(u => `<div class="chip ${state.chapterUnitChip === u ? "active" : ""}" onclick="state.chapterUnitChip='${u.replace(/'/g, "\\'")}';render();">${u === "ALL" ? "All (" + mod.notes.length + ")" : escHtml(u)}</div>`).join("")}
+          </div>
+          <div class="cards-grid-2">
+            ${filtered.map(({ n, idx }) => {
+              const rk = `${meta.id}::${n.id}`;
+              const isSaved = bookmarks.has(rk);
+              const isRead = readIds.has(rk);
+              return `
+                <div class="note-card" style="${isRead ? "border-color:rgba(34,197,94,0.5);" : ""}" onclick="openChapterInReader(${idx})">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+                    <span class="pill-rose" style="background:var(--sky);margin:0;font-size:10px;padding:3px 8px;">${escHtml(n.unit)}</span>
+                    <span style="flex:1;"></span>
+                    ${isRead ? `<span style="font-size:11px;font-weight:800;color:var(--green);">✓ Read</span>` : ""}
+                    <span style="font-size:18px;cursor:pointer;color:${isSaved ? "var(--gold)" : "var(--muted)"};" onclick="event.stopPropagation();toggleNoteBookmark('${rk.replace(/'/g, "\\'")}')">${isSaved ? "⭐" : "☆"}</span>
+                  </div>
+                  <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
+                  ${n.metaTags.length ? `<div style="margin-top:8px;">${n.metaTags.map(t => `<span style="display:inline-block;background:rgba(255,255,255,0.08);border-radius:6px;padding:2px 7px;font-size:11px;color:var(--muted);margin:0 5px 4px 0;">${escHtml(t)}</span>`).join("")}</div>` : ""}
+                </div>`;
+            }).join("")}
+          </div>
+          ${bottomNavHtml(2)}`;
+      }
+
+      // Main Hybrid Notes Home (Cloud + Local Imported)
+      const allNotes = [...getLocalNotesList(), ...getCachedCloudNotesList()];
+      const allUnits = ["ALL", ...new Set(allNotes.map(n => n.unit).filter(Boolean))];
+      const q = (state.notesSearch || "").trim().toLowerCase();
+      const filtered = allNotes.filter(n => {
+        const mOk = state.notesFilterMode === "ALL" ? true
+          : state.notesFilterMode === "TXT" ? String(n.noteType || "TXT").toUpperCase() === "TXT"
+          : state.notesFilterMode === "PDF" ? String(n.noteType || "").toUpperCase() === "PDF"
+          : state.notesFilterMode === "LOCAL" ? !!n.isLocal
+          : [...bookmarks].some(k => k.startsWith(n.id + "::") || k === n.id);
+        const uOk = state.notesUnitChip === "ALL" || n.unit === state.notesUnitChip;
+        const qOk = !q || (n.title + " " + n.unit + " " + n.examTitle + " " + n.board).toLowerCase().includes(q);
+        return mOk && uOk && qOk;
+      });
+
+      return `
+        <div class="hero-card" style="background:linear-gradient(135deg,#0F172A,#1E3A8A);margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:20px;font-weight:900;">📚 Study <span style="color:var(--cyan);">Notes</span></div>
+              <div style="font-size:12px;color:#CBD5E1;margin-top:2px;">Universal .TXT + PDF Notes • Offline Ready</div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button class="btn-primary" style="background:var(--green);padding:8px 12px;font-size:12px;" onclick="triggerImportNotesTxt()">📥 Import .TXT</button>
+              <button class="btn-outline" style="padding:8px 11px;font-size:12px;" onclick="fbPullUserData().then(()=>{showToast('Notes रिफ्रेश हो गए!');render();})">🔄</button>
+            </div>
+          </div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input class="inp" type="text" placeholder="🔍 Notes, Board, Subject या Unit खोजें..." value="${escHtml(state.notesSearch || "")}" oninput="state.notesSearch=this.value;render();" />
+        </div>
+        <div class="chips-row" style="margin-bottom:10px;">
+          <div class="chip ${state.notesFilterMode === "ALL" ? "active" : ""}" onclick="state.notesFilterMode='ALL';render();">All (${allNotes.length})</div>
+          <div class="chip ${state.notesFilterMode === "TXT" ? "active" : ""}" onclick="state.notesFilterMode='TXT';render();">📝 TXT Notes</div>
+          <div class="chip ${state.notesFilterMode === "PDF" ? "active" : ""}" onclick="state.notesFilterMode='PDF';render();">📕 PDF Notes</div>
+          <div class="chip ${state.notesFilterMode === "SAVED" ? "active" : ""}" onclick="state.notesFilterMode='SAVED';render();">⭐ Saved</div>
+          <div class="chip ${state.notesFilterMode === "LOCAL" ? "active" : ""}" onclick="state.notesFilterMode='LOCAL';render();">💾 Offline</div>
+          <div class="chip" style="border-color:var(--gold);color:var(--gold);" onclick="goScreen('SOLUTIONS')">🏆 Past Results</div>
+        </div>
+        ${allUnits.length > 2 ? `
+          <div class="chips-row" style="margin-bottom:12px;">
+            ${allUnits.map(u => `<div class="chip ${state.notesUnitChip === u ? "active" : ""}" onclick="state.notesUnitChip='${u.replace(/'/g, "\\'")}';render();">${u === "ALL" ? "All Units" : escHtml(u)}</div>`).join("")}
+          </div>
+        ` : ""}
+        ${filtered.length === 0 ? `
+          <div class="card-box" style="text-align:center;padding:28px 16px;">
+            <div style="font-size:38px;">📚</div>
+            <div style="font-size:15px;font-weight:800;margin-top:8px;">अभी कोई Study Note नहीं मिला</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:5px;">ऊपर <strong>📥 Import .TXT</strong> से अपनी .txt नोट्स फाइल खोलें या App के Admin Panel से Notes पब्लिश करें।</div>
+          </div>
+        ` : `
+          <div class="cards-grid-2">
+            ${filtered.map(n => {
+              const isPdf = String(n.noteType || "TXT").toUpperCase() === "PDF";
+              const isUnlocked = n.isLocal || n.isFree || getExamUnlockStatus(n.board, n.examTitle) === "UNLOCKED";
+              return `
+                <div class="note-card" style="border-color:${isPdf ? "rgba(244,63,94,0.42)" : "rgba(56,189,248,0.38)"};" onclick="openStudyNoteItem('${n.id.replace(/'/g, "\\'")}')">
+                  <div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">
+                    <span class="pill-rose" style="background:${isPdf ? "var(--rose)" : "var(--sky)"};margin:0;font-size:10px;padding:3px 8px;">${isPdf ? "📕 PDF" : "📝 TXT"}</span>
+                    <span style="font-size:10.5px;color:var(--muted);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(n.board || "")} • ${escHtml(n.examTitle || "")}</span>
+                    <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : (n.isLocal ? "💾 Offline" : "🆓 Free")}</span>
+                  </div>
+                  <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+                    <span style="font-size:11.5px;color:var(--muted);">Unit: ${escHtml(n.unit || "General")} • ${isPdf ? "PDF Document" : (n.chapterCount || 1) + " Chapter(s)"}</span>
+                    ${n.isLocal ? `<button class="btn-outline" style="padding:3px 8px;font-size:11px;border-color:var(--rose);color:var(--rose);" onclick="event.stopPropagation();deleteLocalStudyNote('${n.id.replace(/'/g, "\\'")}')">🗑️</button>` : ""}
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>
+        `}
+        ${bottomNavHtml(2)}`;
+    }
+
     function renderSolutions() {
       const allAtts = getAllAttemptsSorted();
       return `
@@ -3413,6 +3937,97 @@
             </div>
           </div>`;
       }
+      if (state.modal === "PDF_NOTE_VIEW" && state.pdfNoteTarget) {
+        const pm = state.pdfNoteTarget;
+        const embedUrl = normalizeWebPdfUrl(pm.pdfUrl);
+        return `
+          <div class="syl-reader-backdrop" onclick="if(event.target===this)closeModal()">
+            <div class="syl-reader-sheet" onclick="event.stopPropagation()">
+              <div class="syl-reader-header" style="padding:14px 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-size:11px;color:#38BDF8;font-weight:800;">${escHtml(pm.board || "")} • ${escHtml(pm.unit || "PDF NOTE")}</div>
+                    <div style="font-size:17px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📕 ${escHtml(pm.title)}</div>
+                  </div>
+                  <a class="nr-ctrl-btn" style="text-decoration:none;" href="${escHtml(pm.pdfUrl)}" target="_blank" rel="noopener noreferrer">↗ Open</a>
+                  <button class="syl-reader-close" onclick="closeModal()">✕</button>
+                </div>
+              </div>
+              <div style="flex:1;background:#0F172A;display:flex;">
+                <iframe src="${escHtml(embedUrl)}" style="width:100%;height:100%;border:none;background:#FFFFFF;" allow="autoplay"></iframe>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      if (state.modal === "NOTE_READER" && state.activeNoteModule && state.activeChapterIdx != null) {
+        const mod = state.activeNoteModule;
+        const meta = state.activeNoteMeta;
+        const idx = state.activeChapterIdx;
+        const n = mod.notes[idx];
+        if (!n) return "";
+        const rk = `${meta ? meta.id : mod.moduleName}::${n.id}`;
+        const isSaved = getNotesBookmarks().includes(rk);
+        const isRead = getNotesReadIds().includes(rk);
+        const fpx = state.noteReaderFontPx || 16;
+        const lh = Math.round(fpx * 1.65);
+        const isLight = state.noteReaderLight !== false;
+        const escRk = rk.replace(/'/g, "\\'");
+        const blocksHtml = n.blocks.map(b => {
+          if (b.type === "Heading") return `<div class="nr-h" style="font-size:${fpx + 2.5}px;">${escHtml(b.text)}</div>`;
+          if (b.type === "Paragraph") return `<div class="nr-p" style="font-size:${fpx}px;line-height:${lh}px;">${formatInlineBoldHtml(b.text)}</div>`;
+          if (b.type === "Bullet") return `<div class="nr-bul" style="font-size:${fpx}px;line-height:${lh}px;"><span style="color:#0284C7;font-weight:900;">▸</span><span>${formatInlineBoldHtml(b.text)}</span></div>`;
+          if (b.type === "NumberedStep") return `<div class="nr-bul" style="font-size:${fpx}px;line-height:${lh}px;"><strong style="color:#0284C7;">${b.index}.</strong><span>${formatInlineBoldHtml(b.text)}</span></div>`;
+          if (b.type === "Formula") return `<div class="nr-formula" style="font-size:${fpx}px;line-height:${lh}px;">${escHtml(b.text)}</div>`;
+          if (b.type === "Tip") return `<div class="nr-tip" style="font-size:${fpx}px;line-height:${lh}px;"><div style="font-size:12px;font-weight:900;color:#B45309;margin-bottom:3px;">💡 EXAM TIP</div>${formatInlineBoldHtml(b.text)}</div>`;
+          if (b.type === "Warn") return `<div class="nr-warn" style="font-size:${fpx}px;line-height:${lh}px;"><div style="font-size:12px;font-weight:900;color:#B91C1C;margin-bottom:3px;">⚠️ IMPORTANT / EXCEPTION</div>${formatInlineBoldHtml(b.text)}</div>`;
+          if (b.type === "QuickQnA") {
+            return `<div class="nr-qna" style="font-size:${fpx}px;line-height:${lh}px;" onclick="const a=this.querySelector('.nr-qna-ans');a.style.display=a.style.display==='block'?'none':'block';">
+              <div style="display:flex;justify-content:space-between;gap:8px;font-weight:800;"><span>❓ ${formatInlineBoldHtml(b.question)}</span><span style="font-size:12px;color:#0284C7;flex-shrink:0;">Tap ▾</span></div>
+              <div class="nr-qna-ans">✅ उत्तर: ${formatInlineBoldHtml(b.answer)}</div>
+            </div>`;
+          }
+          if (b.type === "Table") {
+            return `<div class="nr-table-wrap"><table class="nr-table" style="font-size:${Math.max(13, fpx - 1)}px;">
+              <thead><tr>${b.headers.map(h => `<th>${escHtml(h)}</th>`).join("")}</tr></thead>
+              <tbody>${b.rows.map(r => `<tr>${r.map(c => `<td>${formatInlineBoldHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+            </table></div>`;
+          }
+          return "";
+        }).join("");
+
+        return `
+          <div class="syl-reader-backdrop" onclick="if(event.target===this){closeModal();if(state.activeNoteModule&&state.activeNoteModule.notes.length<=1){state.activeNoteModule=null;state.activeNoteMeta=null;render();}}">
+            <div class="syl-reader-sheet note-reader-sheet ${isLight ? "" : "dark-paper"}" onclick="event.stopPropagation()">
+              <div class="syl-reader-header" style="padding:14px 18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <div style="flex:1;min-width:160px;">
+                    <div style="font-size:11px;color:#38BDF8;font-weight:800;">${escHtml(n.unit)} • Chapter ${idx + 1}/${mod.notes.length}</div>
+                    <div style="font-size:${Math.min(22, fpx + 4)}px;font-weight:900;color:#fff;line-height:1.3;margin-top:2px;">${escHtml(n.title)}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center;">
+                    <button class="nr-ctrl-btn" onclick="changeNoteFontPx(-1)">A-</button>
+                    <button class="nr-ctrl-btn" onclick="changeNoteFontPx(1)">A+</button>
+                    <button class="nr-ctrl-btn" onclick="toggleNoteReaderPaper()">${isLight ? "🌙" : "☀️"}</button>
+                    <button class="nr-ctrl-btn" style="background:#16A34A;border-color:#22C55E;" onclick="printActiveStudyNotePdf()">📄 PDF</button>
+                    <button class="syl-reader-close" onclick="closeModal();if(state.activeNoteModule&&state.activeNoteModule.notes.length<=1){state.activeNoteModule=null;state.activeNoteMeta=null;render();}">✕</button>
+                  </div>
+                </div>
+              </div>
+              <div class="syl-reader-body">
+                ${n.metaTags.length ? `<div style="margin-bottom:12px;">${n.metaTags.map(t => `<span class="nr-meta-pill">${escHtml(t)}</span>`).join("")}</div>` : ""}
+                ${blocksHtml}
+              </div>
+              <div class="syl-reader-footer" style="flex-wrap:wrap;">
+                <button class="syl-reader-close-btn" style="flex:0.8;" ${idx <= 0 ? "disabled" : ""} onclick="if(state.activeChapterIdx>0){state.activeChapterIdx--;render();}">← Prev</button>
+                <button class="syl-reader-close-btn" style="flex:1.1;${isRead ? "background:#16A34A;color:#fff;border-color:#16A34A;" : ""}" onclick="toggleNoteRead('${escRk}')">${isRead ? "✓ Read" : "Mark Read"}</button>
+                <button class="syl-reader-close-btn" style="flex:0.9;${isSaved ? "background:#F59E0B;color:#09090B;border-color:#F59E0B;" : ""}" onclick="toggleNoteBookmark('${escRk}')">${isSaved ? "⭐ Saved" : "☆ Save"}</button>
+                <button class="btn-primary" style="flex:0.9;background:#0284C7;" ${idx >= mod.notes.length - 1 ? "disabled" : ""} onclick="if(state.activeChapterIdx<state.activeNoteModule.notes.length-1){state.activeChapterIdx++;render();}">Next →</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
       if (state.modal === "SYLLABUS_VIEW" && state.syllabusModalTarget) {
         const { board, examTitle } = state.syllabusModalTarget;
         const raw = getExamSyllabus(board, examTitle);
@@ -4584,6 +5199,7 @@
         case "HOME": html = renderHome(); break;
         case "MY_TESTS": html = renderMyTests(); break;
         case "SUBJECT_TESTS": html = renderSubjectTests(); break;
+        case "NOTES": html = renderStudyNotes(); break;
         case "SOLUTIONS": html = renderSolutions(); break;
         case "SETTINGS": html = renderSettings(); break;
         case "CUSTOM_BUILDER": html = renderCustomBuilder(); break;
