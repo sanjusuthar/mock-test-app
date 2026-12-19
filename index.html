@@ -3362,17 +3362,20 @@
           return uOk && (!q || hay.includes(q));
         });
         return `
-          <div class="topbar">
-            <button class="btn-outline" style="padding:6px 11px;font-size:12px;" onclick="state.activeNoteModule=null;state.activeNoteMeta=null;render();">← Back</button>
-            <div style="flex:1;min-width:0;margin-left:8px;">
-              <div style="font-size:16px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(mod.moduleName)}</div>
-              <div style="font-size:11px;color:var(--cyan);">${escHtml([mod.exam, mod.subject, mod.notes.length + " Chapters"].filter(Boolean).join(" • "))}</div>
+          ${headerHtml()}
+          <div class="hero-banner" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <button class="btn-outline" style="padding:6px 11px;font-size:12px;flex-shrink:0;" onclick="state.activeNoteModule=null;state.activeNoteMeta=null;render();">← Back</button>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:16.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml(mod.moduleName)}</div>
+                <div style="font-size:11.5px;color:#BAE6FD;margin-top:2px;">${escHtml([mod.exam, mod.subject, mod.notes.length + " Chapters"].filter(Boolean).join(" • "))}</div>
+              </div>
             </div>
           </div>
           <div style="margin-bottom:10px;">
-            <input class="inp" type="text" placeholder="🔍 Chapter, Unit, Topic या Content खोजें..." value="${escHtml(state.chapterSearch || "")}" oninput="state.chapterSearch=this.value;render();" />
+            <input class="input" type="text" placeholder="🔍 Chapter, Unit, Topic या Content खोजें..." value="${escHtml(state.chapterSearch || "")}" oninput="state.chapterSearch=this.value;render();" />
           </div>
-          <div class="chips-row" style="margin-bottom:12px;">
+          <div class="chip-row">
             ${units.map(u => `<div class="chip ${state.chapterUnitChip === u ? "active" : ""}" onclick="state.chapterUnitChip='${u.replace(/'/g, "\\'")}';render();">${u === "ALL" ? "All (" + mod.notes.length + ")" : escHtml(u)}</div>`).join("")}
           </div>
           <div class="cards-grid-2">
@@ -3381,7 +3384,7 @@
               const isSaved = bookmarks.has(rk);
               const isRead = readIds.has(rk);
               return `
-                <div class="note-card" style="${isRead ? "border-color:rgba(34,197,94,0.5);" : ""}" onclick="openChapterInReader(${idx})">
+                <div class="card-box note-card" style="${isRead ? "border-color:rgba(34,197,94,0.5);" : ""}" onclick="openChapterInReader(${idx})">
                   <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                     <span class="pill-rose" style="background:var(--sky);margin:0;font-size:10px;padding:3px 8px;">${escHtml(n.unit)}</span>
                     <span style="flex:1;"></span>
@@ -3396,15 +3399,14 @@
           ${bottomNavHtml(2)}`;
       }
 
-      // Main Hybrid Notes Home (Cloud + Local Imported)
-      const allNotes = [...getLocalNotesList(), ...getCachedCloudNotesList()];
+      // Main Clean Study Notes Home (Cloud Published Hybrid TXT + PDF Notes)
+      const allNotes = getCachedCloudNotesList();
       const allUnits = ["ALL", ...new Set(allNotes.map(n => n.unit).filter(Boolean))];
       const q = (state.notesSearch || "").trim().toLowerCase();
       const filtered = allNotes.filter(n => {
         const mOk = state.notesFilterMode === "ALL" ? true
           : state.notesFilterMode === "TXT" ? String(n.noteType || "TXT").toUpperCase() === "TXT"
           : state.notesFilterMode === "PDF" ? String(n.noteType || "").toUpperCase() === "PDF"
-          : state.notesFilterMode === "LOCAL" ? !!n.isLocal
           : [...bookmarks].some(k => k.startsWith(n.id + "::") || k === n.id);
         const uOk = state.notesUnitChip === "ALL" || n.unit === state.notesUnitChip;
         const qOk = !q || (n.title + " " + n.unit + " " + n.examTitle + " " + n.board).toLowerCase().includes(q);
@@ -3412,57 +3414,51 @@
       });
 
       return `
-        <div class="hero-card" style="background:linear-gradient(135deg,#0F172A,#1E3A8A);margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-            <div>
+        ${headerHtml()}
+        <div class="hero-banner" style="padding:15px 16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div style="min-width:0;">
               <div style="font-size:20px;font-weight:900;">📚 Study <span style="color:var(--cyan);">Notes</span></div>
-              <div style="font-size:12px;color:#CBD5E1;margin-top:2px;">Universal .TXT + PDF Notes • Offline Ready</div>
+              <div style="font-size:11.5px;color:#E2E8F0;margin-top:2px;">Structured Notes & PDFs • Exam-Wise & Offline Cached</div>
             </div>
-            <div style="display:flex;gap:8px;">
-              <button class="btn-primary" style="background:var(--green);padding:8px 12px;font-size:12px;" onclick="triggerImportNotesTxt()">📥 Import .TXT</button>
-              <button class="btn-outline" style="padding:8px 11px;font-size:12px;" onclick="fbPullUserData().then(()=>{showToast('Notes रिफ्रेश हो गए!');render();})">🔄</button>
-            </div>
+            <button class="btn-outline" style="padding:7px 11px;font-size:12px;flex-shrink:0;" onclick="fbPullUserData().then(()=>{showToast('Notes रिफ्रेश हो गए!');render();})">🔄 Refresh</button>
           </div>
         </div>
         <div style="margin-bottom:10px;">
-          <input class="inp" type="text" placeholder="🔍 Notes, Board, Subject या Unit खोजें..." value="${escHtml(state.notesSearch || "")}" oninput="state.notesSearch=this.value;render();" />
+          <input class="input" type="text" placeholder="🔍 Notes, Board, Subject या Unit खोजें..." value="${escHtml(state.notesSearch || "")}" oninput="state.notesSearch=this.value;render();" />
         </div>
-        <div class="chips-row" style="margin-bottom:10px;">
+        <div class="chip-row">
           <div class="chip ${state.notesFilterMode === "ALL" ? "active" : ""}" onclick="state.notesFilterMode='ALL';render();">All (${allNotes.length})</div>
-          <div class="chip ${state.notesFilterMode === "TXT" ? "active" : ""}" onclick="state.notesFilterMode='TXT';render();">📝 TXT Notes</div>
+          <div class="chip ${state.notesFilterMode === "TXT" ? "active" : ""}" onclick="state.notesFilterMode='TXT';render();">📝 Text Notes</div>
           <div class="chip ${state.notesFilterMode === "PDF" ? "active" : ""}" onclick="state.notesFilterMode='PDF';render();">📕 PDF Notes</div>
           <div class="chip ${state.notesFilterMode === "SAVED" ? "active" : ""}" onclick="state.notesFilterMode='SAVED';render();">⭐ Saved</div>
-          <div class="chip ${state.notesFilterMode === "LOCAL" ? "active" : ""}" onclick="state.notesFilterMode='LOCAL';render();">💾 Offline</div>
           <div class="chip" style="border-color:var(--gold);color:var(--gold);" onclick="goScreen('SOLUTIONS')">🏆 Past Results</div>
         </div>
         ${allUnits.length > 2 ? `
-          <div class="chips-row" style="margin-bottom:12px;">
+          <div class="chip-row" style="margin-top:-2px;">
             ${allUnits.map(u => `<div class="chip ${state.notesUnitChip === u ? "active" : ""}" onclick="state.notesUnitChip='${u.replace(/'/g, "\\'")}';render();">${u === "ALL" ? "All Units" : escHtml(u)}</div>`).join("")}
           </div>
         ` : ""}
         ${filtered.length === 0 ? `
-          <div class="card-box" style="text-align:center;padding:28px 16px;">
-            <div style="font-size:38px;">📚</div>
-            <div style="font-size:15px;font-weight:800;margin-top:8px;">अभी कोई Study Note नहीं मिला</div>
-            <div style="font-size:12.5px;color:var(--muted);margin-top:5px;">ऊपर <strong>📥 Import .TXT</strong> से अपनी .txt नोट्स फाइल खोलें या App के Admin Panel से Notes पब्लिश करें।</div>
+          <div class="card-box" style="text-align:center;padding:30px 18px;margin-top:6px;">
+            <div style="font-size:40px;margin-bottom:8px;">📚</div>
+            <div style="font-size:15.5px;font-weight:800;">अभी कोई Study Note उपलब्ध नहीं है</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.5;">जैसे ही नए Notes पब्लिश होंगे, वे यहाँ दिखाई देंगे। ऊपर <strong>🔄 Refresh</strong> पर टैप करके चेक कर सकते हैं।</div>
           </div>
         ` : `
           <div class="cards-grid-2">
             ${filtered.map(n => {
               const isPdf = String(n.noteType || "TXT").toUpperCase() === "PDF";
-              const isUnlocked = n.isLocal || n.isFree || getExamUnlockStatus(n.board, n.examTitle) === "UNLOCKED";
+              const isUnlocked = n.isFree || getExamUnlockStatus(n.board, n.examTitle) === "UNLOCKED";
               return `
-                <div class="note-card" style="border-color:${isPdf ? "rgba(244,63,94,0.42)" : "rgba(56,189,248,0.38)"};" onclick="openStudyNoteItem('${n.id.replace(/'/g, "\\'")}')">
+                <div class="card-box note-card" style="border-color:${isPdf ? "rgba(244,63,94,0.42)" : "rgba(56,189,248,0.38)"};" onclick="openStudyNoteItem('${n.id.replace(/'/g, "\\'")}')">
                   <div style="display:flex;align-items:center;gap:6px;margin-bottom:7px;">
-                    <span class="pill-rose" style="background:${isPdf ? "var(--rose)" : "var(--sky)"};margin:0;font-size:10px;padding:3px 8px;">${isPdf ? "📕 PDF" : "📝 TXT"}</span>
+                    <span class="pill-rose" style="background:${isPdf ? "var(--rose)" : "var(--sky)"};margin:0;font-size:10px;padding:3px 8px;">${isPdf ? "📕 PDF" : "📝 NOTES"}</span>
                     <span style="font-size:10.5px;color:var(--muted);font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(n.board || "")} • ${escHtml(n.examTitle || "")}</span>
-                    <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : (n.isLocal ? "💾 Offline" : "🆓 Free")}</span>
+                    <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : "🆓 Free"}</span>
                   </div>
                   <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
-                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-                    <span style="font-size:11.5px;color:var(--muted);">Unit: ${escHtml(n.unit || "General")} • ${isPdf ? "PDF Document" : (n.chapterCount || 1) + " Chapter(s)"}</span>
-                    ${n.isLocal ? `<button class="btn-outline" style="padding:3px 8px;font-size:11px;border-color:var(--rose);color:var(--rose);" onclick="event.stopPropagation();deleteLocalStudyNote('${n.id.replace(/'/g, "\\'")}')">🗑️</button>` : ""}
-                  </div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Unit: ${escHtml(n.unit || "General")} • ${isPdf ? "PDF Document" : (n.chapterCount || 1) + " Chapter(s)"}</div>
                 </div>`;
             }).join("")}
           </div>
@@ -3470,7 +3466,7 @@
         ${bottomNavHtml(2)}`;
     }
 
-    function renderSolutions() {
+        function renderSolutions() {
       const allAtts = getAllAttemptsSorted();
       return `
         ${headerHtml()}
