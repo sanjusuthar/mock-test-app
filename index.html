@@ -1886,7 +1886,7 @@
             const nData = await nRes.json();
             if (nData && typeof nData === "object") {
               state.studyNotesIndex = Object.keys(nData).map(k => ({ id: k, ...nData[k], isLocal: false }))
-                .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
               try { localStorage.setItem("study_notes_cloud_index", JSON.stringify(state.studyNotesIndex)); } catch {}
             }
           }
@@ -3465,7 +3465,7 @@
                     <span style="font-size:11px;font-weight:800;color:${!isUnlocked ? "var(--gold)" : "var(--green)"};">${!isUnlocked ? "🔒 Paid" : "🆓 Free"}</span>
                   </div>
                   <div style="font-size:15.5px;font-weight:900;line-height:1.35;">${escHtml(n.title)}</div>
-                  <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">Unit: ${escHtml(n.unit || "General")} • ${isPdf ? "PDF Document" : (n.chapterCount || 1) + " Chapter(s)"}</div>
+                  <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">${isPdf ? `Unit: ${escHtml(n.unit || "General")} • PDF Document` : (/Chapter/i.test(n.unit || "") ? escHtml(n.unit) : `Unit: ${escHtml(n.unit || "General")} • ${n.chapterCount || 1} Chapter(s)`)}</div>
                 </div>`;
             }).join("")}
           </div>
