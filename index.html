@@ -3079,7 +3079,6 @@
 
     function getNotesBookmarks() { try { return JSON.parse(localStorage.getItem(LS_NOTES_BOOKMARKS) || "[]"); } catch { return []; } }
     function getNotesReadIds() { try { return JSON.parse(localStorage.getItem(LS_NOTES_READ) || "[]"); } catch { return []; } }
-    function getLocalNotesList() { try { return JSON.parse(localStorage.getItem(LS_NOTES_LOCAL_IDX) || "[]"); } catch { return []; } }
     function getCachedCloudNotesList() {
       if (state.studyNotesIndex && state.studyNotesIndex.length) return state.studyNotesIndex;
       try { return JSON.parse(localStorage.getItem("study_notes_cloud_index") || "[]"); } catch { return []; }
@@ -3199,49 +3198,9 @@
       return u;
     }
 
-    window.triggerImportNotesTxt = () => {
-      const inp = document.createElement("input");
-      inp.type = "file";
-      inp.accept = ".txt,text/plain";
-      inp.onchange = async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const raw = await file.text();
-        if (!raw.trim()) { showToast("खाली फ़ाइल है!"); return; }
-        const parsed = parseUniversalNotesTxt(raw, file.name.replace(/\.txt$/i, ""));
-        if (!parsed.notes.length) { showToast("कोई valid TITLE: नोट नहीं मिला!"); return; }
-        const id = "local_" + Date.now().toString(36);
-        const meta = {
-          id,
-          board: parsed.exam || "LOCAL",
-          examTitle: parsed.subject || "Imported Notes",
-          title: parsed.moduleName || file.name.replace(/\.txt$/i, ""),
-          unit: parsed.notes[0].unit || "General",
-          noteType: "TXT",
-          pdfUrl: "",
-          isFree: true,
-          chapterCount: parsed.notes.length,
-          updatedAt: Date.now(),
-          isLocal: true
-        };
-        try {
-          localStorage.setItem("study_note_raw_" + id, raw);
-          const list = getLocalNotesList();
-          list.unshift(meta);
-          localStorage.setItem(LS_NOTES_LOCAL_IDX, JSON.stringify(list));
-        } catch {}
-        state.activeNoteMeta = meta;
-        state.activeNoteModule = parsed;
-        state.activeChapterIdx = parsed.notes.length === 1 ? 0 : null;
-        if (parsed.notes.length === 1) state.modal = "NOTE_READER";
-        showToast(`✅ '${meta.title}' इम्पोर्ट हो गया! (${parsed.notes.length} Chapters)`);
-        render();
-      };
-      inp.click();
-    };
 
     window.openStudyNoteItem = async (noteId) => {
-      const all = [...getLocalNotesList(), ...getCachedCloudNotesList()];
+      const all = getCachedCloudNotesList();
       const meta = all.find(x => x.id === noteId);
       if (!meta) return;
       const isUnlocked = meta.isLocal || meta.isFree || getExamUnlockStatus(meta.board, meta.examTitle) === "UNLOCKED";
@@ -3289,14 +3248,6 @@
       render();
     };
 
-    window.deleteLocalStudyNote = (noteId) => {
-      const list = getLocalNotesList().filter(x => x.id !== noteId);
-      try {
-        localStorage.setItem(LS_NOTES_LOCAL_IDX, JSON.stringify(list));
-        localStorage.removeItem("study_note_raw_" + noteId);
-      } catch {}
-      render();
-    };
 
     window.openChapterInReader = (idx) => {
       state.activeChapterIdx = idx;
