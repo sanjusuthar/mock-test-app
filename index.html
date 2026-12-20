@@ -644,8 +644,10 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-weight: 800;
       color: #0F172A;
-      overflow-x: auto;
+      overflow-x: hidden;
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .dark-paper .nr-formula { background: #162033; border-color: #38BDF8; color: #7DD3FC; }
     .nr-tip {
@@ -3084,8 +3086,46 @@
       try { return JSON.parse(localStorage.getItem("study_notes_cloud_index") || "[]"); } catch { return []; }
     }
 
+    function formatReadableNumbering(str) {
+      let out = String(str || "");
+      const series = [
+        [/\((?:[1-9]|1[0-9]|20)\)/g, "(1)", "(2)"],
+        [/\((?:[१-९]|१[०-९]|२०)\)/g, "(१)", "(२)"],
+        [/\((?:क|ख|ग|घ|ङ|च|छ|ज|झ|ञ|ट|ठ)\)/g, "(क)", "(ख)"],
+        [/\([a-h]\)/g, "(a)", "(b)"],
+        [/\([A-H]\)/g, "(A)", "(B)"],
+        [/\((?:i|ii|iii|iv|v|vi|vii|viii)\)/g, "(i)", "(ii)"]
+      ];
+      for (const [rx, reqA, reqB] of series) {
+        if (out.includes(reqA) && out.includes(reqB)) {
+          const matches = [...out.matchAll(rx)];
+          if (matches.length >= 2) {
+            let res = "";
+            let cursor = 0;
+            for (const m of matches) {
+              const start = m.index;
+              const token = m[0];
+              const chunk = out.slice(cursor, start);
+              const alreadyBold = chunk.endsWith("**");
+              const trimmed = (alreadyBold ? chunk.slice(0, -2) : chunk).trimEnd();
+              const cleaned = trimmed.endsWith(";") ? trimmed.slice(0, -1).trimEnd() : trimmed;
+              res += cleaned;
+              if (res.length > 0 && !res.endsWith("\n")) res += "\n";
+              res += alreadyBold ? `**${token}` : `**${token}**`;
+              cursor = start + token.length;
+            }
+            if (cursor < out.length) res += out.slice(cursor);
+            out = res;
+          }
+        }
+      }
+      return out;
+    }
+
     function formatInlineBoldHtml(str) {
-      return escHtml(str || "").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      return escHtml(formatReadableNumbering(str || ""))
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br>");
     }
 
     function parseUniversalNotesTxt(rawText, fallbackTitle = "Study Notes") {
@@ -3291,7 +3331,7 @@
         if (b.type === "Paragraph") return `<p style="margin:6px 0;line-height:1.65;">${formatInlineBoldHtml(b.text)}</p>`;
         if (b.type === "Bullet") return `<div style="display:flex;gap:7px;margin:4px 0;"><span>•</span><span>${formatInlineBoldHtml(b.text)}</span></div>`;
         if (b.type === "NumberedStep") return `<div style="display:flex;gap:7px;margin:4px 0;"><strong>${b.index}.</strong><span>${formatInlineBoldHtml(b.text)}</span></div>`;
-        if (b.type === "Formula") return `<div style="background:#F8FAFC;border:1.5px solid #94A3B8;border-radius:7px;padding:8px 11px;font-family:monospace;font-weight:700;margin:7px 0;">${escHtml(b.text)}</div>`;
+        if (b.type === "Formula") return `<div style="background:#F8FAFC;border:1.5px solid #94A3B8;border-radius:7px;padding:8px 11px;font-family:monospace;font-weight:700;margin:7px 0;white-space:pre-wrap;word-break:break-word;">${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "Tip") return `<div style="background:#FFFBEB;border-left:4px solid #D97706;padding:8px 11px;margin:7px 0;"><strong>💡 Exam Tip:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "Warn") return `<div style="background:#FEF2F2;border-left:4px solid #DC2626;padding:8px 11px;margin:7px 0;"><strong>⚠️ Important / Exception:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "QuickQnA") return `<div style="background:#F0F9FF;border:1px solid #7DD3FC;padding:8px 11px;margin:7px 0;"><strong>Q:</strong> ${formatInlineBoldHtml(b.question)}<br><strong>Ans:</strong> ${formatInlineBoldHtml(b.answer)}</div>`;
@@ -4046,7 +4086,7 @@
           if (b.type === "Paragraph") return `<div class="nr-p" style="font-size:${fpx}px;line-height:${lh}px;">${formatInlineBoldHtml(b.text)}</div>`;
           if (b.type === "Bullet") return `<div class="nr-bul" style="font-size:${fpx}px;line-height:${lh}px;"><span style="color:#0284C7;font-weight:900;">▸</span><span>${formatInlineBoldHtml(b.text)}</span></div>`;
           if (b.type === "NumberedStep") return `<div class="nr-bul" style="font-size:${fpx}px;line-height:${lh}px;"><strong style="color:#0284C7;">${b.index}.</strong><span>${formatInlineBoldHtml(b.text)}</span></div>`;
-          if (b.type === "Formula") return `<div class="nr-formula" style="font-size:${fpx}px;line-height:${lh}px;">${escHtml(b.text)}</div>`;
+          if (b.type === "Formula") return `<div class="nr-formula" style="font-size:${fpx}px;line-height:${lh}px;">${formatInlineBoldHtml(b.text)}</div>`;
           if (b.type === "Tip") return `<div class="nr-tip" style="font-size:${fpx}px;line-height:${lh}px;"><div style="font-size:12px;font-weight:900;color:#B45309;margin-bottom:3px;">💡 EXAM TIP</div>${formatInlineBoldHtml(b.text)}</div>`;
           if (b.type === "Warn") return `<div class="nr-warn" style="font-size:${fpx}px;line-height:${lh}px;"><div style="font-size:12px;font-weight:900;color:#B91C1C;margin-bottom:3px;">⚠️ IMPORTANT / EXCEPTION</div>${formatInlineBoldHtml(b.text)}</div>`;
           if (b.type === "QuickQnA") {
