@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#050C24" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23050C24'/%3E%3Cstop offset='100%25' stop-color='%230E1B3D'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23E11D48'/%3E%3Cstop offset='100%25' stop-color='%230EA5E9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)' stroke='url(%23b)' stroke-width='3'/%3E%3Cpath d='M32 14L10 25l22 11 22-11-22-11z' fill='%23F8FAFC'/%3E%3Cpath d='M18 31v10c0 4 6.5 7 14 7s14-3 14-7V31l-14 7-14-7z' fill='%23E11D48'/%3E%3Ccircle cx='51' cy='38' r='2.5' fill='%23F59E0B'/%3E%3Cpath d='M51 27v11' stroke='%23F59E0B' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23050C24'/%3E%3Cpath d='M32 14L10 25l22 11 22-11-22-11z' fill='%23F8FAFC'/%3E%3Cpath d='M18 31v10c0 4 6.5 7 14 7s14-3 14-7V31l-14 7-14-7z' fill='%23E11D48'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg-top: #050C24;
@@ -625,29 +628,66 @@
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
     .note-card:hover { transform: translateY(-1px); border-color: var(--sky); }
+    .note-reader-sheet {
+      font-family: "Noto Sans Devanagari", "Inter", system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      letter-spacing: 0.01em;
+    }
+    .note-reader-sheet .syl-reader-body {
+      font-family: "Noto Sans Devanagari", "Inter", system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif;
+    }
+    .note-reader-inner {
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .note-reader-sheet strong { font-weight: 700; }
     .note-reader-sheet.dark-paper { background: #0B1120; color: #E2E8F0; border-color: #334155; }
     .note-reader-sheet.dark-paper .syl-reader-body { background: #0B1120; color: #E2E8F0; }
     .note-reader-sheet.dark-paper .syl-reader-footer { background: #111827; border-color: #334155; }
     .note-reader-sheet.dark-paper .syl-reader-close-btn { background: #1E293B; color: #F8FAFC; border-color: #475569; }
-    .nr-h { font-weight: 900; color: #0369A1; border-bottom: 2px solid #BAE6FD; padding-bottom: 5px; margin: 18px 0 10px; line-height: 1.4; }
+    .nr-h { font-weight: 800; color: #0369A1; border-bottom: 2px solid #BAE6FD; padding-bottom: 6px; margin: 22px 0 12px; line-height: 1.48; }
     .dark-paper .nr-h { color: #38BDF8; border-bottom-color: rgba(56,189,248,0.35); }
-    .nr-p { margin: 8px 0; color: #1E293B; }
+    .nr-p { margin: 10px 0; color: #1E293B; font-weight: 400; }
     .dark-paper .nr-p { color: #E2E8F0; }
-    .nr-bul { display: flex; align-items: flex-start; gap: 9px; margin: 7px 0; color: #1E293B; }
+    .nr-bul { display: flex; align-items: flex-start; gap: 10px; margin: 9px 0; color: #1E293B; font-weight: 400; }
     .dark-paper .nr-bul { color: #E2E8F0; }
     .nr-formula {
       background: #F8FAFC;
       border: 1.5px solid #94A3B8;
       border-radius: 10px;
-      padding: 12px 15px;
-      margin: 10px 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-weight: 800;
+      padding: 13px 16px;
+      margin: 12px 0;
+      font-family: "Noto Sans Devanagari", "Inter", system-ui, -apple-system, "Segoe UI", "Nirmala UI", sans-serif;
+      font-weight: 600;
       color: #0F172A;
       overflow-x: hidden;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       word-break: break-word;
+    }
+    @media (min-width: 768px) {
+      .note-reader-backdrop {
+        padding: 0 !important;
+      }
+      .note-reader-sheet {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100vh !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+      .note-reader-sheet .syl-reader-header {
+        padding: 14px clamp(20px, 5vw, 64px) !important;
+      }
+      .note-reader-sheet .syl-reader-body {
+        padding: 26px clamp(20px, 5vw, 64px) 44px !important;
+      }
+      .note-reader-sheet .syl-reader-footer {
+        padding: 12px clamp(20px, 5vw, 64px) !important;
+      }
     }
     .dark-paper .nr-formula { background: #162033; border-color: #38BDF8; color: #7DD3FC; }
     .nr-tip {
@@ -3321,6 +3361,16 @@
       render();
     };
 
+    window.toggleBrowserFullscreen = () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      } catch {}
+    };
+
     window.printActiveStudyNotePdf = () => {
       const mod = state.activeNoteModule;
       const idx = state.activeChapterIdx;
@@ -3331,7 +3381,7 @@
         if (b.type === "Paragraph") return `<p style="margin:6px 0;line-height:1.65;">${formatInlineBoldHtml(b.text)}</p>`;
         if (b.type === "Bullet") return `<div style="display:flex;gap:7px;margin:4px 0;"><span>•</span><span>${formatInlineBoldHtml(b.text)}</span></div>`;
         if (b.type === "NumberedStep") return `<div style="display:flex;gap:7px;margin:4px 0;"><strong>${b.index}.</strong><span>${formatInlineBoldHtml(b.text)}</span></div>`;
-        if (b.type === "Formula") return `<div style="background:#F8FAFC;border:1.5px solid #94A3B8;border-radius:7px;padding:8px 11px;font-family:monospace;font-weight:700;margin:7px 0;white-space:pre-wrap;word-break:break-word;">${formatInlineBoldHtml(b.text)}</div>`;
+        if (b.type === "Formula") return `<div style="background:#F8FAFC;border:1.5px solid #94A3B8;border-radius:7px;padding:10px 13px;font-family:'Noto Sans Devanagari','Inter',sans-serif;font-weight:600;line-height:1.75;margin:8px 0;white-space:pre-wrap;word-break:break-word;">${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "Tip") return `<div style="background:#FFFBEB;border-left:4px solid #D97706;padding:8px 11px;margin:7px 0;"><strong>💡 Exam Tip:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "Warn") return `<div style="background:#FEF2F2;border-left:4px solid #DC2626;padding:8px 11px;margin:7px 0;"><strong>⚠️ Important / Exception:</strong> ${formatInlineBoldHtml(b.text)}</div>`;
         if (b.type === "QuickQnA") return `<div style="background:#F0F9FF;border:1px solid #7DD3FC;padding:8px 11px;margin:7px 0;"><strong>Q:</strong> ${formatInlineBoldHtml(b.question)}<br><strong>Ans:</strong> ${formatInlineBoldHtml(b.answer)}</div>`;
@@ -3347,7 +3397,7 @@
           <div style="font-size:19px;font-weight:900;margin-top:4px;">${escHtml(n.title)}</div>
         </div>
         ${n.metaTags.length ? `<div style="margin-bottom:10px;font-size:11.5px;color:#334155;">${n.metaTags.map(t => `<span style="display:inline-block;background:#F1F5F9;border:1px solid #CBD5E1;padding:2px 7px;border-radius:5px;margin:0 5px 4px 0;">${escHtml(t)}</span>`).join("")}</div>` : ""}
-        <div style="font-size:13.5px;color:#0F172A;">${blocksHtml}</div>`;
+        <div style="font-family:'Noto Sans Devanagari','Inter',sans-serif;font-size:14px;line-height:1.78;color:#0F172A;">${blocksHtml}</div>`;
       window.print();
     };
 
@@ -4077,8 +4127,8 @@
         const rk = `${meta ? meta.id : mod.moduleName}::${n.id}`;
         const isSaved = getNotesBookmarks().includes(rk);
         const isRead = getNotesReadIds().includes(rk);
-        const fpx = state.noteReaderFontPx || 16;
-        const lh = Math.round(fpx * 1.65);
+        const fpx = state.noteReaderFontPx || 17;
+        const lh = Math.round(fpx * 1.78);
         const isLight = state.noteReaderLight !== false;
         const escRk = rk.replace(/'/g, "\\'");
         const blocksHtml = n.blocks.map(b => {
@@ -4105,7 +4155,7 @@
         }).join("");
 
         return `
-          <div class="syl-reader-backdrop" onclick="if(event.target===this){closeModal();if(state.activeNoteModule&&state.activeNoteModule.notes.length<=1){state.activeNoteModule=null;state.activeNoteMeta=null;render();}}">
+          <div class="syl-reader-backdrop note-reader-backdrop" onclick="if(event.target===this){closeModal();if(state.activeNoteModule&&state.activeNoteModule.notes.length<=1){state.activeNoteModule=null;state.activeNoteMeta=null;render();}}">
             <div class="syl-reader-sheet note-reader-sheet ${isLight ? "" : "dark-paper"}" onclick="event.stopPropagation()">
               <div class="syl-reader-header" style="padding:14px 18px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -4117,12 +4167,13 @@
                     <button class="nr-ctrl-btn" onclick="changeNoteFontPx(-1)">A-</button>
                     <button class="nr-ctrl-btn" onclick="changeNoteFontPx(1)">A+</button>
                     <button class="nr-ctrl-btn" onclick="toggleNoteReaderPaper()">${isLight ? "🌙" : "☀️"}</button>
+                    <button class="nr-ctrl-btn" title="Browser Fullscreen" onclick="toggleBrowserFullscreen()">⛶</button>
                     <button class="nr-ctrl-btn" style="background:#16A34A;border-color:#22C55E;" onclick="printActiveStudyNotePdf()">📄 PDF</button>
                     <button class="syl-reader-close" onclick="closeModal();if(state.activeNoteModule&&state.activeNoteModule.notes.length<=1){state.activeNoteModule=null;state.activeNoteMeta=null;render();}">✕</button>
                   </div>
                 </div>
               </div>
-              <div class="syl-reader-body">
+              <div class="syl-reader-body"><div class="note-reader-inner">
                 ${n.metaTags.length ? `<div style="margin-bottom:14px;">${n.metaTags.map(t => {
                   if (t.length > 50) {
                     const ci = t.indexOf(":");
@@ -4134,7 +4185,7 @@
                   return `<span class="nr-meta-pill">${escHtml(t)}</span>`;
                 }).join("")}</div>` : ""}
                 ${blocksHtml}
-              </div>
+              </div></div>
               <div class="syl-reader-footer" style="flex-wrap:wrap;">
                 <button class="syl-reader-close-btn" style="flex:0.8;" ${idx <= 0 ? "disabled" : ""} onclick="if(state.activeChapterIdx>0){state.activeChapterIdx--;render();}">← Prev</button>
                 <button class="syl-reader-close-btn" style="flex:1.1;${isRead ? "background:#16A34A;color:#fff;border-color:#16A34A;" : ""}" onclick="toggleNoteRead('${escRk}')">${isRead ? "✓ Read" : "Mark Read"}</button>
